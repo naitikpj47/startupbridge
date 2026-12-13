@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOfficer } from "@/lib/server/auth";
 import { evaluateGate } from "@/lib/matching/gate";
 import { countryName } from "@/lib/countries";
+import { sourceLabel } from "@/lib/provenance";
 import {
   parseFilters,
   matchesFilters,
@@ -339,7 +340,7 @@ export default async function StartupsPage({
             <FacetGroup label="Team size" name="team" selected={filters.team}
               options={TEAM_BANDS.map((b) => [b.key, b.label])} />
             <FacetGroup label="Source" name="source" selected={filters.source}
-              options={options.sources.map((v) => [v, v.replace(/_/g, " ")])} />
+              options={options.sources.map((v) => [v, sourceLabel(v)])} />
           </details>
 
           <FacetSelect

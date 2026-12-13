@@ -5,7 +5,7 @@ import { computePppReadiness, pppWeightsFrom, bestPilotOutcome } from "@/lib/sco
 import { evaluateGate } from "@/lib/matching/gate";
 import { markClaimed } from "../../actions";
 import { BigScore, ConfidenceChip, StatusChip, FlagList, PageTitle, PppChip } from "../../bits";
-import type { ReviewFlag } from "@/lib/provenance";
+import { sourceLabel, type ReviewFlag } from "@/lib/provenance";
 import { countryNames } from "@/lib/countries";
 import { TractionPanel, type Metrics } from "../metrics";
 
@@ -119,7 +119,7 @@ export default async function StartupDetail({
   return (
     <div>
       <div className="flex items-start justify-between gap-6">
-        <PageTitle title={s.name} sub={`${s.domain ?? ""} · ${s.source.replace("_", " ")}`} />
+        <PageTitle title={s.name} sub={`${s.domain ?? ""} · ${sourceLabel(s.source)}`} />
         <div className="flex items-center gap-2 pt-2">
           <StatusChip status={s.status} />
           {s.claimed ? (

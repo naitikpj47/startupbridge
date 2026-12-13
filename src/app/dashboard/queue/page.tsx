@@ -8,13 +8,7 @@ import {
   enrichOneStartup,
 } from "../actions";
 import { ConfidenceChip, StatusChip, FlagList, PageTitle, EmptyState } from "../bits";
-import type { ReviewFlag } from "@/lib/provenance";
-
-const SOURCE_LABEL: Record<string, string> = {
-  self_serve: "self-submitted",
-  referred: "referred",
-  scraped: "found by web search",
-};
+import { sourceLabel, type ReviewFlag } from "@/lib/provenance";
 
 export const dynamic = "force-dynamic";
 
@@ -148,7 +142,7 @@ export default async function QueuePage({
                       {s.name}
                     </Link>
                     <StatusChip status={s.status} />
-                    <span className="text-xs text-ink-faint">{SOURCE_LABEL[s.source] ?? s.source.replace("_", " ")}</span>
+                    <span className="text-xs text-ink-faint">{sourceLabel(s.source)}</span>
                     {s.claimed && <span className="text-xs text-forest-deep">claimed</span>}
                     {sim !== undefined && (
                       <span className="font-mono text-xs tabular-nums text-ink-secondary">

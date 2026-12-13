@@ -6,6 +6,15 @@
  * the contradiction itself is information.
  */
 
+/** How a startup entered the pool, in plain words for the UI. */
+const SOURCE_LABELS: Record<string, string> = {
+  self_serve: "self-submitted",
+  referred: "referred",
+  scraped: "found by web search",
+};
+export const sourceLabel = (source: string): string =>
+  SOURCE_LABELS[source] ?? source.replace(/_/g, " ");
+
 export type ProvenanceRank =
   | "reviewer_confirmed"
   | "founder_provided"
