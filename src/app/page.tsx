@@ -24,10 +24,10 @@ export default function Landing() {
             >
               <p className="font-display text-2xl text-ink">Program officer</p>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                You have a problem that needs solving.
+                Find startups for your challenge.
               </p>
               <span className="mt-6 inline-block text-sm text-forest transition-transform duration-200 ease-out group-hover:translate-x-1">
-                Sign in →
+                Sign in
               </span>
             </Link>
 
@@ -37,21 +37,17 @@ export default function Landing() {
             >
               <p className="font-display text-2xl text-ink">Startup</p>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                You have something that works in the field.
+                Show program officers what you've built.
               </p>
               <span className="mt-6 inline-block text-sm text-forest transition-transform duration-200 ease-out group-hover:translate-x-1">
-                Submit your startup →
+                Submit your startup
               </span>
             </Link>
           </div>
         </div>
       </main>
 
-      <footer className="px-6 pb-8">
-        <p className="text-center text-xs text-ink-faint">
-          A program of the team and its partner institutions.
-        </p>
-      </footer>
+      
     </div>
   );
 }

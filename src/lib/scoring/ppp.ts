@@ -146,7 +146,7 @@ export function computePppReadiness(
   // 1. Government experience — known only as an explicit boolean.
   add(
     "gov_experience",
-    "Public-sector experience",
+    "Public sector",
     input.gov_experience !== null,
     input.gov_experience === true ? 1 : 0,
     w.gov_experience,
@@ -170,18 +170,18 @@ export function computePppReadiness(
         : 0,
     w.pilot_evidence,
     input.pilot_outcome === null
-      ? "No completed pilot with us yet"
+      ? "No pilot with us yet"
       : input.pilot_outcome === "met_objectives"
-        ? "Completed a pilot and met its objectives"
+        ? "Pilot met objectives"
         : input.pilot_outcome === "partial"
-          ? "Completed a pilot, partially met"
-          : "Completed a pilot that did not meet its objectives"
+          ? "Pilot partly met objectives"
+          : "Pilot missed objectives"
   );
 
   // 3. Field deployment.
   add(
     "field_deployment",
-    "Deployment track record",
+    "Deployment",
     input.poc_status !== null,
     input.poc_status === "deployed_in_field"
       ? 1
@@ -195,21 +195,21 @@ export function computePppReadiness(
         ? "Running in the field"
         : input.poc_status === "pilot_completed"
           ? "Pilot completed, not yet deployed"
-          : "No proof of concept on record"
+          : "No proof of concept"
   );
 
   // 4. Financial depth.
   const f = input.funding_raised_usd;
   add(
     "financial_depth",
-    "Financial depth",
+    "Funding",
     f !== null,
     f === null ? 0 : f > 5_000_000 ? 1 : f >= 1_000_000 ? 0.6 : f > 0 ? 0.25 : 0,
     w.financial_depth,
     f === null
       ? "Funding not recorded"
       : f === 0
-        ? "Bootstrapped — thin for procurement payment cycles"
+        ? "Bootstrapped"
         : `Raised ${usdShort(f)}`
   );
 
@@ -217,7 +217,7 @@ export function computePppReadiness(
   const t = input.team_size;
   add(
     "delivery_capacity",
-    "Delivery capacity",
+    "Team",
     t !== null,
     t === null ? 0 : t > 50 ? 1 : t > 20 ? 0.7 : t >= 6 ? 0.4 : 0.1,
     w.delivery_capacity,
@@ -227,15 +227,15 @@ export function computePppReadiness(
   // 6. Institutional backing.
   add(
     "institutional_backing",
-    "Institutional backing",
+    "Backing",
     input.backing !== null,
     input.backing === true ? 1 : 0,
     w.institutional_backing,
     input.backing === null
       ? "Not recorded"
       : input.backing
-        ? "Verified institutional affiliation"
-        : "No affiliations, confirmed"
+        ? "Verified affiliation"
+        : "No affiliations"
   );
 
   // 7. Jurisdictions cleared. Zero recorded countries is unknown, not a
@@ -243,18 +243,18 @@ export function computePppReadiness(
   const n = input.countries_active.length;
   add(
     "jurisdictions",
-    "Jurisdictions operated in",
+    "Countries",
     n > 0,
     n >= 3 ? 1 : n === 2 ? 0.6 : 0.25,
     w.jurisdictions,
-    n === 0 ? "No countries recorded" : `Active in ${n} ${n === 1 ? "country" : "countries"}`
+    n === 0 ? "No countries recorded" : `${n} ${n === 1 ? "country" : "countries"}`
   );
 
   // 8. Infrastructure fit — the inversion. Heavy infra is a PPP's
   //    natural domain, and the thing a short pilot cannot absorb.
   add(
     "infrastructure_fit",
-    "Infrastructure profile",
+    "Infrastructure",
     input.infra_intensity !== null,
     input.infra_intensity === "heavy"
       ? 1
@@ -265,10 +265,10 @@ export function computePppReadiness(
     input.infra_intensity === null
       ? "Not recorded"
       : input.infra_intensity === "heavy"
-        ? "Heavy infrastructure — squarely PPP territory"
+        ? "Heavy (suits a PPP)"
         : input.infra_intensity === "moderate"
-          ? "Moderate infrastructure need"
-          : "Plug and play — may not need a partnership structure"
+          ? "Moderate"
+          : "Plug and play"
   );
 
   const known = signals.filter((s) => s.known);
@@ -308,22 +308,22 @@ export const PPP_BANDS: { key: PppBand; label: string; blurb: string }[] = [
   {
     key: "ready",
     label: "PPP ready",
-    blurb: "Evidence supports taking this to a partnership structure.",
+    blurb: "Strong case for a PPP.",
   },
   {
     key: "approaching",
-    label: "Approaching",
-    blurb: "Some of the case is there; the gaps are named per signal.",
+    label: "Close to PPP-ready",
+    blurb: "Part of the case is there.",
   },
   {
     key: "pilot_first",
-    label: "Pilot first",
-    blurb: "Not yet a PPP case — prove it at pilot scale.",
+    label: "Not PPP-ready yet",
+    blurb: "Prove it at pilot scale first.",
   },
   {
     key: "unassessed",
-    label: "Not assessable",
-    blurb: "Nothing known yet. Analyse them and this fills in.",
+    label: "Not enough data",
+    blurb: "Not enough known yet.",
   },
 ];
 
@@ -331,6 +331,22 @@ function usdShort(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;
   if (n >= 1_000) return `$${Math.round(n / 1_000)}k`;
   return `$${n}`;
+}
+
+/**
+ * Best outcome across a company's completed pilots. One good pilot is
+ * the evidence; a later weaker one does not erase a proven delivery.
+ */
+export function bestPilotOutcome(
+  outcomes: (string | null | undefined)[]
+): PppInput["pilot_outcome"] {
+  const rank = { met_objectives: 3, partial: 2, not_met: 1 } as const;
+  let best: PppInput["pilot_outcome"] = null;
+  for (const o of outcomes) {
+    if (o !== "met_objectives" && o !== "partial" && o !== "not_met") continue;
+    if (!best || rank[o] > rank[best]) best = o;
+  }
+  return best;
 }
 
 /** Tolerant merge of a config row over the defaults. */

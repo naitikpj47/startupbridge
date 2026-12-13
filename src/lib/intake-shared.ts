@@ -143,7 +143,7 @@ export function unansweredDimensions(answers: IntakeAnswer[]): DimensionKey[] {
  * it is short is a bug the officer cannot argue with. A junk two-letter
  * answer only shortchanges the person who typed it.
  */
-const MIN_ANSWER = 2;
+export const MIN_ANSWER = 2;
 
 export function checkSufficiency(answers: IntakeAnswer[]): Sufficiency {
   const filled = new Set(
@@ -167,19 +167,13 @@ export function checkSufficiency(answers: IntakeAnswer[]): Sufficiency {
   if (blocking.length === 0) {
     message =
       missing.length === 0
-        ? "Everything's covered — this will be a precise brief."
-        : `Enough to draft. ${missing.length} area${
-            missing.length > 1 ? "s" : ""
-          } will be written up as an open question rather than guessed at.`;
+        ? "All covered."
+        : `Enough to draft. ${missing.length} left open.`;
   } else if (topicOnly) {
     message =
-      "That's a topic and a place, but not yet a problem. Add one lived " +
-      "detail — who it hits, what's already been tried, or what would " +
-      "count as working.";
+      "Add one more detail: who it affects, what's been tried, or what success looks like.";
   } else {
-    message = `Still need ${blocking
-      .map((k) => LABEL[k])
-      .join(" and ")} before this can be drafted honestly.`;
+    message = `Still need: ${blocking.map((k) => LABEL[k]).join(", ")}.`;
   }
 
   return { ok: blocking.length === 0, confirmed, missing, blocking, message };

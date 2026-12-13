@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { plainText } from "@/lib/ai/style";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   beginIntake,
@@ -60,7 +61,7 @@ function FactCards({ facts }: { facts: AskFact[] }) {
     return (
       <div className="space-y-3">
         <p className="text-xs uppercase tracking-wider text-ink-faint">
-          While we work
+          Context
         </p>
         <div className="shimmer h-16 w-full rounded" />
         <div className="shimmer h-16 w-4/5 rounded" />
@@ -71,7 +72,7 @@ function FactCards({ facts }: { facts: AskFact[] }) {
   return (
     <div className="space-y-3">
       <p className="text-xs uppercase tracking-wider text-ink-faint">
-        While we work — context on this problem
+        Context
       </p>
       {facts.slice(0, shown).map((fact, i) => (
         <div
@@ -190,7 +191,7 @@ export function AskBox() {
     return (
       <div className="animate-rise max-w-2xl">
         <h1 className="font-display text-2xl leading-tight tracking-tight text-ink">
-          Your statement is safe — saving it failed.
+          Couldn&apos;t save
         </h1>
         <p className="mt-2 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
           {message}
@@ -225,7 +226,7 @@ export function AskBox() {
     return (
       <div className="animate-rise">
         <h1 className="font-display text-3xl leading-tight tracking-tight text-ink">
-          Looking for people who've done this.
+          Finding matches…
         </h1>
         <div className="mt-8 grid max-w-4xl grid-cols-1 gap-8 lg:grid-cols-[280px_1fr]">
           <div className="space-y-2">
@@ -257,9 +258,8 @@ export function AskBox() {
         What do you need?
       </h1>
       <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-secondary">
-        Describe the problem in your own words — rough is fine. We'll ask a few
-        questions to get it right, write it up in your words, then go looking
-        for startups that have actually done it in the field.
+        Describe the need in your own words. We'll ask a few questions, write
+        it up, and find startups that have done it.
       </p>
 
       <div className="mt-8">
@@ -282,14 +282,13 @@ export function AskBox() {
           >
             {reading ? "Reading it…" : "Start"}
           </button>
-          <span className="text-xs text-ink-faint">⌘/Ctrl + Enter</span>
         </div>
       </div>
 
       {reading && (
         <div className="mt-8 max-w-md space-y-2.5">
           <p className="text-xs uppercase tracking-wider text-ink-faint">
-            Working out what to ask you
+            Preparing questions…
           </p>
           <div className="shimmer h-3 w-full rounded" />
           <div className="shimmer h-3 w-4/5 rounded" />
@@ -306,7 +305,7 @@ export function AskBox() {
       {!reading && (
         <div className="mt-10">
           <p className="text-xs uppercase tracking-wider text-ink-faint">
-            Or try one of these
+            Examples
           </p>
           <div className="mt-2 space-y-1.5">
             {EXAMPLES.map((example) => (
@@ -336,7 +335,7 @@ function AskResult({ outcome, onReset }: { outcome: AskOutcome; onReset: () => v
         onClick={onReset}
         className="text-xs text-ink-secondary underline-offset-2 hover:text-ink hover:underline"
       >
-        ← Ask something else
+        Ask something else
       </button>
 
       <h1 className="mt-3 font-display text-3xl leading-tight tracking-tight text-ink">
@@ -346,13 +345,13 @@ function AskResult({ outcome, onReset }: { outcome: AskOutcome; onReset: () => v
         {[outcome.country, outcome.sector].filter(Boolean).join(" · ") || "scope unspecified"}
       </p>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        {outcome.description}
+        {plainText(outcome.description)}
       </p>
 
       {outcome.openQuestions.length > 0 && (
         <div className="mt-5 max-w-2xl border-l-2 border-warn bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
-            Still open — matched around, not guessed
+            Open questions
           </p>
           <ul className="mt-1.5 space-y-1">
             {outcome.openQuestions.map((q) => (
@@ -387,7 +386,7 @@ function AskResult({ outcome, onReset }: { outcome: AskOutcome; onReset: () => v
           href={`/dashboard/problems/${outcome.problemId}`}
           className="text-sm text-forest underline underline-offset-2"
         >
-          Open the full problem view — briefings, pipeline, outreach →
+          Open problem page
         </Link>
       </div>
     </div>
@@ -410,11 +409,11 @@ function ResultRow({ match }: { match: AskOutcome["matches"][number] }) {
           >
             {match.name}
           </Link>
-          <ConfidenceChip level={match.confidence} />
+          <ConfidenceChip level={match.confidence} quietWhenHigh />
         </div>
         <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-faint">
-          sim {match.similarity.toFixed(3)} · readiness {match.readiness ?? "—"} ·
-          context {match.contextFit ?? "—"}
+          {Math.round(match.similarity * 100)}% similar · readiness{" "}
+          {match.readiness ?? "—"} · context fit {match.contextFit ?? "—"}
         </p>
       </div>
     </div>
@@ -426,13 +425,11 @@ function NoMatches({ outcome }: { outcome: AskOutcome }) {
     <div>
       <div className="border border-line bg-surface px-8 py-10 text-center">
         <p className="font-display text-2xl text-ink">
-          Nobody in the pool is a strong fit.
+          No strong matches yet
         </p>
         <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-ink-secondary">
-          That's a real answer, not a failure — no approved startup clears the{" "}
-          {outcome.threshold.toFixed(2)} similarity bar for this problem. Rather
-          than show you a weak match dressed up as a good one, we've started
-          hunting the open web for field-proven candidates.
+          Nothing clears the {outcome.threshold.toFixed(2)} similarity bar, so
+          we&apos;re searching the web for more.
         </p>
 
         <SourcingPanel
@@ -444,7 +441,7 @@ function NoMatches({ outcome }: { outcome: AskOutcome }) {
       {outcome.adjacent.length > 0 && (
         <div className="mt-6">
           <p className="text-xs uppercase tracking-wider text-ink-faint">
-            Adjacent — clearly short of the bar, shown for context only
+            Closest, below the bar
           </p>
           <div className="mt-2 space-y-2 opacity-80">
             {outcome.adjacent.map((m) => (

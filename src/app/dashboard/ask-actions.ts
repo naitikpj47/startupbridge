@@ -59,7 +59,7 @@ export async function beginIntake(
     await requireOfficer();
     const trimmed = ask.trim();
     if (trimmed.length < 8) throw new Error("Tell me a little more about the need.");
-    if (trimmed.length > 2000) throw new Error("That's too long — a few sentences is plenty.");
+    if (trimmed.length > 2000) throw new Error("That's too long. A few sentences is enough.");
     return await readAsk(trimmed);
   } catch (e) {
     const detail = e instanceof Error ? e.message : String(e);
@@ -127,13 +127,13 @@ export async function commitProblem(
 function friendlyAskError(detail: string): string {
   const d = detail.toLowerCase();
   if (d.includes("credit") || d.includes("quota") || d.includes("insufficient")) {
-    return "The AI account is out of credit — top it up and try again.";
+    return "The AI account is out of credit. Top it up and try again.";
   }
   if (d.includes("timeout") || d.includes("timed out") || d.includes("aborted")) {
     return "That took longer than the server allows. Try a shorter, more specific description.";
   }
   if (d.includes("rate") && d.includes("limit")) {
-    return "Rate limited by the AI provider — wait a moment and try again.";
+    return "Too many requests to the AI provider. Wait a moment and try again.";
   }
   if (d.includes("refus")) {
     return "The model declined to process that phrasing. Try describing the need differently.";

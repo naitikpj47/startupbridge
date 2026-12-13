@@ -61,31 +61,31 @@ export const PPP_STAGES = [
     key: "evaluation",
     title: "Evaluate against objectives",
     blurb:
-      "Document results against each pilot objective, with the evidence that would satisfy an external reviewer.",
+      "Results against each objective, with evidence.",
   },
   {
     key: "counterpart",
     title: "Government counterpart and mandate",
     blurb:
-      "Secure the implementing agency's commitment to scale, and the mandate or policy hook the project will sit under.",
+      "Agency commitment to scale, and the mandate behind it.",
   },
   {
     key: "model",
     title: "PPP model and procurement route",
     blurb:
-      "Choose the partnership structure and the procurement route it must clear, with the startup's role defined.",
+      "Partnership structure, procurement route, startup's role.",
   },
   {
     key: "finance",
     title: "Financing and risk allocation",
     blurb:
-      "Structure the capital — public, private, blended — and write down who carries which risk.",
+      "Capital mix and who carries which risk.",
   },
   {
     key: "close",
     title: "Procurement to commercial close",
     blurb:
-      "Run the procurement, negotiate the agreement, and hand over to the delivery structure.",
+      "Procure, negotiate, sign, hand over.",
   },
 ] as const;
 

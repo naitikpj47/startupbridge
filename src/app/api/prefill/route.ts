@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { allowRequest, PUBLIC_INTAKE_LIMIT } from "@/lib/server/rateLimit";
 import { assertPublicHttpUrl } from "@/lib/enrichment/startup";
+import { jobPriority } from "@/lib/jobs";
 
 /**
  * Queue a URL pre-fill (patch 10: enrichment never runs inside a web
@@ -31,7 +32,9 @@ export async function POST(request: Request) {
   const sb = createSupabaseAdminClient();
   const { data, error } = await sb
     .from("jobs")
-    .insert({ type: "prefill_url", payload: { url } })
+    // Foreground: a founder is watching a spinner. Inserted directly, so
+    // the priority must be set here — the column default is background.
+    .insert({ type: "prefill_url", payload: { url }, priority: jobPriority("prefill_url") })
     .select("id")
     .single();
   if (error || !data) {

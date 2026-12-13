@@ -1,3 +1,4 @@
+import { PLAIN_STYLE } from "@/lib/ai/style";
 import { anthropicClient, anthropicModel, firstText } from "@/lib/ai/claude";
 import { countryName } from "@/lib/countries";
 
@@ -25,7 +26,7 @@ export async function generateEnrichedBrief(
       "specific prose. Never invent statistics; where a number would help, " +
       "describe the magnitude qualitatively instead. Refer to institutions " +
       "generically (e.g. 'the national health ministry', 'provincial " +
-      "authorities') — never name specific organizations.",
+      "authorities'), never name specific organizations." + PLAIN_STYLE,
     messages: [
       {
         role: "user",

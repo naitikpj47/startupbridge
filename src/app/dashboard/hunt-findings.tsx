@@ -164,8 +164,7 @@ export function HuntFindings({
     <div className="mt-6 text-left">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h3 className="text-sm font-semibold text-ink">
-          {findings.length} candidate{findings.length === 1 ? "" : "s"} found for
-          this problem
+          {findings.length} candidate{findings.length === 1 ? "" : "s"} found
         </h3>
         {unanalysed.length > 0 && (
           <button
@@ -179,10 +178,7 @@ export function HuntFindings({
         )}
       </div>
       <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-secondary">
-        Each one was picked for the evidence below. Choose who's worth a deep
-        analysis — we'll read their site, score their readiness and measure how
-        closely they actually fit this problem. Nothing is scored until you say
-        so.
+        Select the ones worth analysing. Nothing is scored until you do.
       </p>
 
       <ul className="mt-4 space-y-2">
@@ -220,11 +216,10 @@ export function HuntFindings({
           >
             {busy
               ? "Starting…"
-              : `Run deep analysis on ${picked.size} selected`}
+              : `Analyse ${picked.size} selected`}
           </button>
           <span className="text-xs text-ink-secondary">
-            One site fetch and one model call each — roughly a cent per
-            candidate.
+            About 1¢ each.
           </span>
         </div>
       )}
@@ -300,7 +295,10 @@ function FindingRow({
           </div>
 
           {f.evidence && (
-            <p className="mt-1.5 border-l-2 border-line-strong pl-2.5 text-xs leading-relaxed text-ink-secondary">
+            <p
+              title={f.evidence}
+              className="mt-1.5 line-clamp-3 border-l-2 border-line-strong pl-2.5 text-xs leading-relaxed text-ink-secondary"
+            >
               {f.evidence}
             </p>
           )}
@@ -308,7 +306,7 @@ function FindingRow({
           {f.pending && (
             <p className="mt-2 flex items-center gap-2 text-xs text-forest-deep">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-forest" />
-              Reading their site and scoring them…
+              Analysing…
             </p>
           )}
 
@@ -317,19 +315,18 @@ function FindingRow({
               the officer re-pays to watch nothing happen again. */}
           {f.failed && (
             <p className="mt-2 text-xs text-warn">
-              Couldn&apos;t analyse this one —{" "}
+              Couldn&apos;t analyse:{" "}
               {f.failed.toLowerCase().includes("fetch")
-                ? "their site didn't respond."
-                : f.failed}{" "}
-              You can still open it and judge from the evidence above.
+                ? "the site didn't respond."
+                : f.failed}
             </p>
           )}
 
           {f.analysed && (
             <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs tabular-nums text-ink-secondary">
               <span className={clears ? "text-forest-deep" : undefined}>
-                fit {f.similarity?.toFixed(3) ?? "—"}
-                <span className="text-ink-faint"> / bar {threshold.toFixed(2)}</span>
+                {f.similarity == null ? "—" : `${Math.round(f.similarity * 100)}% similar`}
+                <span className="text-ink-faint"> (needs {Math.round(threshold * 100)}%)</span>
               </span>
               <span>readiness {f.readiness ?? "—"}</span>
               {f.pocStatus && <span className="font-sans">PoC: {f.pocStatus}</span>}

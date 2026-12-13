@@ -11,6 +11,23 @@ export const maxDuration = 60;
 
 let draining = false;
 
+/**
+ * Vercel Cron calls with GET. Only the scheduler may drain this way — a
+ * stray GET from a crawler or link preview must not spend AI credits on
+ * queued jobs. Vercel sends CRON_SECRET as a bearer token when it is
+ * set; without it, the cron user agent is the signal.
+ */
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  const fromCron = secret
+    ? request.headers.get("authorization") === `Bearer ${secret}`
+    : (request.headers.get("user-agent") ?? "").startsWith("vercel-cron");
+  if (!fromCron) {
+    return NextResponse.json({ error: "Use POST." }, { status: 405 });
+  }
+  return POST(request);
+}
+
 export async function POST(request: Request) {
   if (!(await allowRequest(request, WORKER_TICK_LIMIT))) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429 });

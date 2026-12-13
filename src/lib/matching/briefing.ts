@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { anthropicClient, anthropicModel, firstText } from "@/lib/ai/claude";
+import { PLAIN_STYLE } from "@/lib/ai/style";
 import { countryName } from "@/lib/countries";
 
 /**
@@ -62,10 +63,11 @@ export async function generateMatchBriefing(
   const system =
     "You write internal briefing material for program officers weighing an " +
     "introduction between a startup and a public-sector problem owner. Be " +
-    "factual and grounded ONLY in the material provided — never invent " +
+    "factual and grounded ONLY in the material provided, never invent " +
     "numbers, partners, or capabilities. Refer to institutions generically; " +
     "never name a specific real organization. State weaknesses and open " +
-    "questions as plainly as strengths.";
+    "questions as plainly as strengths." +
+    PLAIN_STYLE;
 
   const client = anthropicClient();
   const model = anthropicModel();

@@ -111,7 +111,7 @@ export default function SubmitPage() {
     pollRef.current = setInterval(async () => {
       if (Date.now() - startedAt > 120_000) {
         stopPoll();
-        setError("Enrichment is taking too long — you can fill the form manually.");
+        setError("This is taking too long. You can fill in the form yourself.");
         beginManualForm();
         return;
       }
@@ -249,12 +249,11 @@ export default function SubmitPage() {
           {step === "url" && (
             <div className="animate-rise">
               <h1 className="font-display text-3xl tracking-tight text-ink">
-                Start with your website.
+                Start with your website
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                We read your site and draft the profile for you — you confirm
-                and correct it before anything is submitted. Nothing goes to
-                the review team until you say so.
+                We'll draft your profile from your site. You review it before
+                anything is submitted.
               </p>
               <div className="mt-8 flex gap-3">
                 <input
@@ -278,7 +277,7 @@ export default function SubmitPage() {
                 onClick={beginManualForm}
                 className="mt-6 text-sm text-ink-secondary underline underline-offset-2 hover:text-ink"
               >
-                Skip — I'll fill the form myself
+                Skip and fill in the form myself
               </button>
             </div>
           )}
@@ -289,7 +288,7 @@ export default function SubmitPage() {
                 Reading your site…
               </h1>
               <p className="mt-3 text-sm text-ink-secondary">
-                Drafting your profile. This usually takes under a minute.
+                Drafting your profile…
               </p>
               <div className="mt-10 space-y-3">
                 <div className="shimmer h-8 w-2/3" />
@@ -320,13 +319,11 @@ export default function SubmitPage() {
           {step === "done" && (
             <div className="animate-rise border border-line bg-surface p-8">
               <h1 className="font-display text-3xl tracking-tight text-ink">
-                Submitted.
+                Submitted
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                Your profile is now with the review team. If it's approved,
-                it enters the matching pool and you'll hear from a program
-                officer when a problem statement fits. There's nothing else
-                you need to do.
+                Your profile is with the review team. If it's a fit for a
+                problem, a program officer will be in touch.
               </p>
               <Link href="/" className="mt-6 inline-block text-sm text-forest underline underline-offset-2">
                 Back to the start
@@ -337,11 +334,10 @@ export default function SubmitPage() {
           {step === "duplicate" && (
             <div className="animate-rise border border-line bg-surface p-8">
               <h1 className="font-display text-3xl tracking-tight text-ink">
-                Already in the pool.
+                Already listed
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-                A profile for this domain already exists and is being looked
-                after. If you believe that's wrong, contact the team.
+                A profile for this domain already exists.
               </p>
             </div>
           )}
@@ -368,11 +364,10 @@ function FormView({
   return (
     <div className="animate-rise">
       <h1 className="font-display text-3xl tracking-tight text-ink">
-        Confirm your profile.
+        Review your profile
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-        Anything we drafted from your site is editable. "Unknown" is always
-        an honest answer — it's treated differently from a confirmed no.
+        Edit anything that's wrong. &ldquo;Unknown&rdquo; is fine if you&apos;re not sure.
       </p>
 
       <div className="mt-10 space-y-10">
@@ -429,7 +424,7 @@ function FormView({
             </Field>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Stage (descriptive only — never scored)">
+            <Field label="Stage">
               <select className={inputCls} value={form.stage} onChange={(e) => set("stage", e.target.value)}>
                 <option value="">—</option>
                 {["pre_seed", "seed", "series_a", "growth", "bootstrapped", "spinout"].map((s) => (
@@ -469,7 +464,7 @@ function FormView({
             options={[
               { value: "unknown", label: "Unsure" },
               { value: "no", label: "No government work yet (confirmed)" },
-              { value: "yes", label: "Yes — we've worked with government" },
+              { value: "yes", label: "Yes, we've worked with government" },
             ]}
           />
           {form.gov_mode === "yes" && (
@@ -479,7 +474,7 @@ function FormView({
           )}
         </Section>
 
-        <Section title="Proof of concept" subtitle="Evidence matters more than claims — introductions only happen once deployability is verified.">
+        <Section title="Proof of concept" subtitle="Where it has run, and what happened.">
           <TriRadio
             name="poc"
             value={form.poc_mode}
@@ -516,9 +511,9 @@ function FormView({
               onChange={(v) => set("infra_mode", v as FormState["infra_mode"])}
               options={[
                 { value: "unknown", label: "Unsure" },
-                { value: "plug_and_play", label: "Plug and play — works with what's there" },
-                { value: "moderate", label: "Moderate — some setup or integration" },
-                { value: "heavy", label: "Heavy — significant infrastructure required" },
+                { value: "plug_and_play", label: "Plug and play: works with existing systems" },
+                { value: "moderate", label: "Moderate: some setup or integration" },
+                { value: "heavy", label: "Heavy: needs significant infrastructure" },
               ]}
             />
           </Field>
@@ -532,7 +527,7 @@ function FormView({
             options={[
               { value: "unknown", label: "Prefer not to say" },
               { value: "none", label: "No institutional affiliations (confirmed)" },
-              { value: "some", label: "Yes — we have affiliations" },
+              { value: "some", label: "Yes, we have affiliations" },
             ]}
           />
           {form.aff_mode === "some" && (
@@ -615,7 +610,7 @@ function FormView({
             {busy ? "Submitting…" : "Submit for review"}
           </button>
           <p className="mt-3 text-xs text-ink-faint">
-            Submissions are reviewed by the team before entering the matching pool.
+            The team reviews every submission.
           </p>
         </div>
       </div>
@@ -654,12 +649,11 @@ function ClaimView({ website }: { website: string }) {
   return (
     <div className="animate-rise border border-line bg-surface p-8">
       <h1 className="font-display text-3xl tracking-tight text-ink">
-        This company is already listed.
+        This company is already listed
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-        We found this domain in our research pool. If it's yours, claim the
-        profile: we'll send a verification code to an email address on the
-        company domain, and once verified you can keep the profile accurate.
+        If it's yours, claim it. We'll email a code to an address on
+        your company domain.
       </p>
 
       {stage === "email" && (
@@ -687,8 +681,7 @@ function ClaimView({ website }: { website: string }) {
       {stage === "code" && (
         <div className="mt-6">
           <p className="text-sm text-ink-secondary">
-            If that address can receive mail for this domain, a 6-digit code is
-            on its way. It expires in 15 minutes.
+            Check your inbox for a 6-digit code. It expires in 15 minutes.
           </p>
           <div className="mt-3 flex gap-3">
             <input
@@ -713,12 +706,10 @@ function ClaimView({ website }: { website: string }) {
       {stage === "claimed" && (
         <div className="mt-6 border-t border-line pt-6">
           <p className="text-sm font-medium text-forest-deep">
-            Profile claimed.
+            Profile claimed
           </p>
           <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
-            You're on record as this company's contact. The review team will
-            reach out through this address, and profile corrections can be
-            requested any time.
+            You're now this company's contact.
           </p>
         </div>
       )}

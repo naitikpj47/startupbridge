@@ -83,7 +83,7 @@ export default async function QueuePage({
     <div>
       <PageTitle
         title="Review queue"
-        sub="Approve into the matching pool, or reject — rejections never resurface."
+        sub="Approve into the pool, or reject."
       />
 
       {(openProblems?.length ?? 0) > 0 && (
@@ -96,7 +96,7 @@ export default async function QueuePage({
             defaultValue={relevance ?? ""}
             className="border border-line bg-surface px-2 py-1 text-sm"
           >
-            <option value="">— submission date —</option>
+            <option value="">Submission date</option>
             {openProblems!.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title.slice(0, 60)}
@@ -112,8 +112,8 @@ export default async function QueuePage({
       <div className="mt-6 space-y-4">
         {rows.length === 0 && (
           <EmptyState
-            title="Queue is clear."
-            body="New self-serve submissions, scraped discoveries, and CSV imports land here for review."
+            title="Queue is clear"
+            body="New submissions, discoveries and imports will appear here."
           />
         )}
         {rows.map((s) => {
@@ -162,7 +162,7 @@ export default async function QueuePage({
                     <span className="font-mono tabular-nums">
                       {profile?.base_readiness ?? "—"}
                     </span>{" "}
-                    <ConfidenceChip level={profile?.data_confidence ?? null} />
+                    <ConfidenceChip level={profile?.data_confidence ?? null} quietWhenHigh />
                   </p>
                   <FlagList flags={flags} />
                 </div>
@@ -181,7 +181,7 @@ export default async function QueuePage({
                     <form action={enrichOneStartup.bind(null, s.id)}>
                       <button
                         className="text-xs text-forest underline-offset-2 hover:underline"
-                        title="Fetch their site and fill in the profile — one model call"
+                        title="Fetch their site and fill in the profile"
                       >
                         Fetch profile
                       </button>

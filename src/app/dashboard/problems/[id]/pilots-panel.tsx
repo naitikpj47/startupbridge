@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import {
   BUDGET_DEFAULT_USD,
   DURATION_DEFAULT_MONTHS,
-  DURATION_MAX_MONTHS,
   PILOT_OUTCOMES,
   SCALE_DECISIONS,
   PPP_STAGES,
@@ -72,8 +71,7 @@ export function PilotsPanel({
   if (rows.length === 0) {
     return (
       <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-        Shortlist a startup above and it appears here, ready for pilot terms —
-        budget, implementation window, and the objectives it has to hit.
+        Shortlist a startup above to design a pilot.
       </p>
     );
   }
@@ -141,8 +139,7 @@ function PilotCard({
           onClick={() => setEditing(true)}
           className="mt-3 border border-forest px-3.5 py-1.5 text-xs font-medium text-forest transition-colors duration-150 hover:bg-forest hover:text-white"
         >
-          Design a pilot — {usd.format(BUDGET_DEFAULT_USD)} over{" "}
-          {DURATION_DEFAULT_MONTHS} months to start from
+          Design a pilot
         </button>
       )}
 
@@ -169,7 +166,7 @@ function PilotCard({
                 <span>
                   {o.text}
                   {o.measure && (
-                    <span className="text-ink-secondary"> — measured by {o.measure}</span>
+                    <span className="text-ink-secondary">, measured by {o.measure}</span>
                   )}
                 </span>
               </li>
@@ -291,7 +288,9 @@ function PilotDesigner({
   onCancel: () => void;
 }) {
   const seeded = !existing && seeds.length > 0;
-  const [budget, setBudget] = useState(String(existing?.budgetUsd ?? BUDGET_DEFAULT_USD));
+  const [budget, setBudget] = useState(
+    (existing?.budgetUsd ?? BUDGET_DEFAULT_USD).toLocaleString("en-US")
+  );
   const [months, setMonths] = useState(
     String(existing?.durationMonths ?? DURATION_DEFAULT_MONTHS)
   );
@@ -366,18 +365,13 @@ function PilotDesigner({
           />
         </label>
       </div>
-      <p className="mt-1.5 text-xs text-ink-faint">
-        Timeline runs 1–{DURATION_MAX_MONTHS} months. Defaults are a starting
-        point, not a policy.
-      </p>
 
       <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
-        Objectives — what this pilot exists to achieve
+        Objectives
       </p>
       {seeded && (
         <p className="mt-1 text-xs text-forest-deep">
-          Seeded from your own intake answer on what good looks like — your
-          words, edit freely.
+          Pre-filled from your intake answer. Edit as needed.
         </p>
       )}
       <div className="mt-2 space-y-2">
@@ -390,7 +384,7 @@ function PilotDesigner({
                   prev.map((x, j) => (j === i ? { ...x, text: e.target.value } : x))
                 )
               }
-              placeholder="Objective — e.g. confirmed cases detected within 48 hours of onset"
+              placeholder="e.g. Cases detected within 48 hours"
               className="min-w-0 flex-[2] border border-line bg-surface px-2.5 py-1.5 text-sm placeholder:text-ink-faint focus:border-forest focus:outline-none"
             />
             <input
@@ -539,7 +533,7 @@ function OutcomeRecorder({
       <textarea
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
-        placeholder="What actually happened, against the objectives — this is the record the scale-up case rests on."
+        placeholder="What happened against each objective?"
         className="mt-2 min-h-20 w-full border border-line bg-surface px-3 py-2 text-sm placeholder:text-ink-faint focus:border-forest focus:outline-none"
       />
       <button
@@ -547,7 +541,7 @@ function OutcomeRecorder({
         disabled={busy || !outcome}
         className="mt-2 bg-forest px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-forest-deep disabled:opacity-50"
       >
-        Save outcome — completes the pilot
+        Save outcome
       </button>
     </div>
   );
@@ -583,7 +577,7 @@ function CompletedBlock({
       {!p.scaleDecision ? (
         <div className="mt-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
-            Where does it go from here?
+            Next step
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {SCALE_DECISIONS.map((d) => (
@@ -625,7 +619,7 @@ function PathwayTracker({
     <div className="mt-4">
       <div className="flex items-baseline justify-between">
         <p className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
-          Pathway to commercial scale — public-private partnership
+          PPP pathway
         </p>
         <span className="font-mono text-xs tabular-nums text-ink-secondary">
           {doneCount} of {PPP_STAGES.length}
@@ -698,7 +692,7 @@ function StageRow({
               <textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Notes for this stage — named counterparts, dates, blockers…"
+                placeholder="Notes: counterparts, dates, blockers"
                 className="min-h-16 w-full border border-line bg-surface px-2.5 py-1.5 text-sm placeholder:text-ink-faint focus:border-forest focus:outline-none"
               />
               {dirty && (

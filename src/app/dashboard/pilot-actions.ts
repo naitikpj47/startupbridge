@@ -63,7 +63,7 @@ export async function savePilot(
 
   const match = await ownedMatch(sb, problemId, matchId);
   if (!DESIGNABLE.has(match.status)) {
-    return { error: "Shortlist the startup first — pilots are for chosen candidates." };
+    return { error: "Shortlist this startup before designing a pilot." };
   }
 
   const budget = cleanBudget(input.budgetUsd);
@@ -72,7 +72,7 @@ export async function savePilot(
   if (duration === null) return { error: "Timeline must be between 1 and 60 months." };
   const objectives = cleanObjectives(input.objectives);
   if (objectives.length === 0) {
-    return { error: "At least one objective — what is this pilot for?" };
+    return { error: "Add at least one objective." };
   }
   const milestones = cleanMilestones(input.milestones, duration);
   const startedOn =

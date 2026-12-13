@@ -25,8 +25,8 @@ import {
   type MatrixDimension,
   type Coverage,
 } from "@/lib/solutions";
-import { computePppReadiness, pppWeightsFrom, PPP_BANDS } from "@/lib/scoring/ppp";
-import { ConfidenceChip, StatusChip, PppChip, PageTitle } from "../bits";
+import { computePppReadiness, pppWeightsFrom, bestPilotOutcome, PPP_BANDS } from "@/lib/scoring/ppp";
+import { StatusChip, PppChip, PageTitle } from "../bits";
 
 export const dynamic = "force-dynamic";
 
@@ -89,21 +89,15 @@ export default async function StartupsPage({
   );
   const verifiedBacked = new Set((verifiedRows ?? []).map((r) => r.startup_id as string));
 
-  // Best outcome per startup — one good pilot is the evidence, and a
-  // later disappointing one does not erase a proven delivery.
-  const RANK = { met_objectives: 3, partial: 2, not_met: 1 } as const;
-  type Outcome = keyof typeof RANK;
-  const pilotOutcome = new Map<string, Outcome>();
+  // Completed pilots with us, grouped by startup.
+  const outcomesBy = new Map<string, string[]>();
   for (const row of (pilotRows ?? []) as unknown as {
-    outcome: Outcome;
+    outcome: string;
     matches: { startup_id: string } | { startup_id: string }[] | null;
   }[]) {
     const m = Array.isArray(row.matches) ? row.matches[0] : row.matches;
-    if (!m?.startup_id || !row.outcome) continue;
-    const prior = pilotOutcome.get(m.startup_id);
-    if (!prior || RANK[row.outcome] > RANK[prior]) {
-      pilotOutcome.set(m.startup_id, row.outcome);
-    }
+    if (!m?.startup_id) continue;
+    outcomesBy.set(m.startup_id, [...(outcomesBy.get(m.startup_id) ?? []), row.outcome]);
   }
   const pppWeights = pppWeightsFrom(
     (configRow as { ppp_weights?: unknown } | null)?.ppp_weights
@@ -170,7 +164,7 @@ export default async function StartupsPage({
         team_size: p?.team_size ?? null,
         backing,
         countries_active: active,
-        pilot_outcome: pilotOutcome.get(s.id) ?? null,
+        pilot_outcome: bestPilotOutcome(outcomesBy.get(s.id) ?? []),
       },
       pppWeights
     );
@@ -215,6 +209,12 @@ export default async function StartupsPage({
   const options = facetOptions(rows);
   const matched = sortSolutions(rows.filter((r) => matchesFilters(r, filters)), filters.sort);
   const narrowing = activeFilterCount(filters);
+  const moreActive = Boolean(
+    filters.fit || filters.gov || filters.backing ||
+      filters.tech.length || filters.sdg.length || filters.active.length ||
+      filters.hq.length || filters.infra.length || filters.confidence.length ||
+      filters.funding.length || filters.team.length || filters.source.length
+  );
   // The overview describes exactly what the list below contains — no
   // second, differently-scoped number for the officer to reconcile.
   const coverage = coverageOf(matched);
@@ -224,7 +224,7 @@ export default async function StartupsPage({
     <div>
       <PageTitle
         title="Solutions menu"
-        sub="A menu of innovative solutions for development challenges — narrow it to the ones that fit."
+        sub="A menu of innovative solutions for development challenges."
       />
 
       <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[230px_1fr]">
@@ -241,50 +241,25 @@ export default async function StartupsPage({
           />
 
           <FacetSelect
-            label="Pool"
+            label="Status"
             name="status"
             value={filters.status}
             options={[
-              ["approved", "Vetted pool (approved)"],
-              ["any", "Any status"],
+              ["approved", "Approved"],
+              ["any", "Any"],
               ["under_review", "Under review"],
-              ["submitted", "Just submitted"],
-            ]}
-          />
-          <FacetSelect
-            label="Deployability"
-            name="fit"
-            value={filters.fit}
-            options={[
-              ["", "Any"],
-              ["matchable", "Matchable — clears the gate"],
-              ["held", "Held until PoC confirmed"],
+              ["submitted", "Submitted"],
             ]}
           />
 
           <FacetGroup label="PPP readiness" name="ppp" selected={filters.ppp}
             options={PPP_BANDS.map((b) => [b.key, b.label] as [string, string])} />
-
           <FacetGroup label="Sector" name="sector" selected={filters.sector}
             options={[...options.sectors.map((v) => [v, v] as [string, string]),
-                      [UNKNOWN, "not recorded"]]} />
-          <FacetGroup label="SDG" name="sdg" selected={filters.sdg}
-            options={[...options.sdgs.map((v) => [v, v] as [string, string]),
-                      [UNKNOWN, "not recorded"]]} />
-          <FacetGroup label="Technology" name="tech" selected={filters.tech}
-            options={[...options.techs.map((v) => [v, v.replace(/_/g, " ")] as [string, string]),
-                      [UNKNOWN, "not recorded"]]} />
-
-          <FacetGroup label="Active in" name="active" selected={filters.active}
-            options={[...options.actives.map((v) => [v, countryName(v)] as [string, string]),
                       [UNKNOWN, "not recorded"]]} />
           <FacetGroup label="Region" name="region" selected={filters.region}
             options={[...options.regions.map((v) => [v, v] as [string, string]),
                       [UNKNOWN, "not recorded"]]} />
-          <FacetGroup label="HQ country" name="hq" selected={filters.hq}
-            options={[...options.hqs.map((v) => [v, countryName(v)] as [string, string]),
-                      [UNKNOWN, "not recorded"]]} />
-
           <FacetGroup label="Proof of concept" name="poc" selected={filters.poc}
             options={[
               ["deployed_in_field", "Deployed in the field"],
@@ -292,63 +267,90 @@ export default async function StartupsPage({
               ["none", "No PoC yet"],
               ["unknown", "Unknown"],
             ]} />
-          <FacetGroup label="Infrastructure need" name="infra" selected={filters.infra}
-            options={[
-              ["plug_and_play", "Plug and play"],
-              ["moderate", "Moderate"],
-              ["heavy", "Heavy"],
-              ["unknown", "Unknown"],
-            ]} />
-
           <FacetGroup label="Readiness" name="readiness" selected={filters.readiness}
             options={READINESS_BANDS.map((b) => [b.key, b.label])} />
-          <FacetGroup label="Data confidence" name="confidence" selected={filters.confidence}
-            options={[
-              ["high", "High"],
-              ["medium", "Medium"],
-              ["low", "Low"],
-              ["unknown", "Not assessed"],
-            ]} />
 
-          <FacetSelect
-            label="Government experience"
-            name="gov"
-            value={filters.gov}
-            options={[
-              ["", "Any"],
-              ["yes", "Confirmed yes"],
-              ["no", "Confirmed no"],
-              ["unknown", "Unknown"],
-            ]}
-          />
-          <FacetSelect
-            label="Institutional backing"
-            name="backing"
-            value={filters.backing}
-            options={[
-              ["", "Any"],
-              ["verified", "Verified affiliation"],
-              ["none", "Confirmed none"],
-              ["unknown", "Unknown"],
-            ]}
-          />
-
-          <FacetGroup label="Funding raised" name="funding" selected={filters.funding}
-            options={FUNDING_BANDS.map((b) => [b.key, b.label])} />
-          <FacetGroup label="Team size" name="team" selected={filters.team}
-            options={TEAM_BANDS.map((b) => [b.key, b.label])} />
-          <FacetGroup label="How we found them" name="source" selected={filters.source}
-            options={options.sources.map((v) => [v, v.replace(/_/g, " ")])} />
+          {/* Less-used filters stay folded until needed, and open on
+              their own when one of them is active. */}
+          <details open={moreActive} className="mt-3 border-t border-line pt-2">
+            <summary className="cursor-pointer select-none text-[11px] font-medium uppercase tracking-wider text-forest">
+              More filters
+            </summary>
+            <FacetSelect
+              label="Matchable"
+              name="fit"
+              value={filters.fit}
+              options={[
+                ["", "Any"],
+                ["matchable", "Yes"],
+                ["held", "No, needs proof of concept"],
+              ]}
+            />
+            <FacetGroup label="Technology" name="tech" selected={filters.tech}
+              options={[...options.techs.map((v) => [v, v.replace(/_/g, " ")] as [string, string]),
+                        [UNKNOWN, "not recorded"]]} />
+            <FacetGroup label="SDG" name="sdg" selected={filters.sdg}
+              options={[...options.sdgs.map((v) => [v, v] as [string, string]),
+                        [UNKNOWN, "not recorded"]]} />
+            <FacetGroup label="Active in" name="active" selected={filters.active}
+              options={[...options.actives.map((v) => [v, countryName(v)] as [string, string]),
+                        [UNKNOWN, "not recorded"]]} />
+            <FacetGroup label="HQ country" name="hq" selected={filters.hq}
+              options={[...options.hqs.map((v) => [v, countryName(v)] as [string, string]),
+                        [UNKNOWN, "not recorded"]]} />
+            <FacetGroup label="Infrastructure need" name="infra" selected={filters.infra}
+              options={[
+                ["plug_and_play", "Plug and play"],
+                ["moderate", "Moderate"],
+                ["heavy", "Heavy"],
+                ["unknown", "Unknown"],
+              ]} />
+            <FacetGroup label="Data confidence" name="confidence" selected={filters.confidence}
+              options={[
+                ["high", "High"],
+                ["medium", "Medium"],
+                ["low", "Low"],
+                ["unknown", "Not assessed"],
+              ]} />
+            <FacetSelect
+              label="Government experience"
+              name="gov"
+              value={filters.gov}
+              options={[
+                ["", "Any"],
+                ["yes", "Yes"],
+                ["no", "No"],
+                ["unknown", "Unknown"],
+              ]}
+            />
+            <FacetSelect
+              label="Institutional backing"
+              name="backing"
+              value={filters.backing}
+              options={[
+                ["", "Any"],
+                ["verified", "Verified affiliation"],
+                ["none", "None"],
+                ["unknown", "Unknown"],
+              ]}
+            />
+            <FacetGroup label="Funding raised" name="funding" selected={filters.funding}
+              options={FUNDING_BANDS.map((b) => [b.key, b.label])} />
+            <FacetGroup label="Team size" name="team" selected={filters.team}
+              options={TEAM_BANDS.map((b) => [b.key, b.label])} />
+            <FacetGroup label="Source" name="source" selected={filters.source}
+              options={options.sources.map((v) => [v, v.replace(/_/g, " ")])} />
+          </details>
 
           <FacetSelect
             label="Sort by"
             name="sort"
             value={filters.sort}
             options={[
-              ["readiness", "Readiness, highest first"],
-              ["ppp", "PPP readiness, highest first"],
-              ["newest", "Newest first"],
-              ["name", "Name, A–Z"],
+              ["readiness", "Readiness"],
+              ["ppp", "PPP readiness"],
+              ["newest", "Newest"],
+              ["name", "Name"],
             ]}
           />
 
@@ -389,14 +391,14 @@ export default async function StartupsPage({
             {matched.length === 0 && (
               <div className="border border-line bg-surface px-8 py-12 text-center">
                 <p className="font-display text-xl text-ink">
-                  Nothing on the menu matches all of that.
+                  No startups match these filters
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
-                  Loosen a filter — or ask for the need on the{" "}
+                  Loosen a filter, or use{" "}
                   <Link href="/dashboard" className="text-forest underline underline-offset-2">
-                    Ask screen
+                    Ask
                   </Link>{" "}
-                  and let the hunt search beyond the pool.
+                  to search beyond the pool.
                 </p>
               </div>
             )}
@@ -439,14 +441,15 @@ function Overview({
         <span className="text-sm text-ink">
           solution{coverage.total === 1 ? "" : "s"} in view
         </span>
-        <span className="text-xs text-ink-secondary">
-          · {coverage.vetted} vetted
-        </span>
+        {coverage.vetted < coverage.total && (
+          <span className="text-xs text-ink-secondary">· {coverage.vetted} approved</span>
+        )}
       </div>
 
       {/* What we actually know. A distribution without this reads as more
           certain than it is. */}
-      <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
+      <p className="mt-3 text-[11px] uppercase tracking-wider text-ink-faint">Data available</p>
+      <div className="mt-1.5 grid grid-cols-2 gap-x-6 gap-y-2 xl:grid-cols-4">
         {coverage.bars.map((b) => (
           <div key={b.label}>
             <div className="flex items-baseline justify-between gap-2">
@@ -472,11 +475,12 @@ function Overview({
         {[...toQuery(filters).entries()].map(([k, v], i) => (
           <input key={`${k}-${i}`} type="hidden" name={k} value={v} />
         ))}
-        <span className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
-          Break down by
-        </span>
-        <select
-          name="row"
+        <label className="inline-flex items-center gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
+            Rows
+          </span>
+          <select
+            name="row"
           defaultValue={rowDim.key}
           className="border border-line bg-surface px-2 py-1 text-sm"
         >
@@ -484,9 +488,13 @@ function Overview({
             <option key={d.key} value={d.key}>{d.label}</option>
           ))}
         </select>
-        <span className="text-sm text-ink-faint">×</span>
-        <select
-          name="col"
+        </label>
+        <label className="inline-flex items-center gap-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-ink-secondary">
+            Columns
+          </span>
+          <select
+            name="col"
           defaultValue={colDim.key}
           className="border border-line bg-surface px-2 py-1 text-sm"
         >
@@ -494,8 +502,9 @@ function Overview({
             <option key={d.key} value={d.key}>{d.label}</option>
           ))}
         </select>
+        </label>
         <button className="border border-line px-2.5 py-1 text-xs text-ink-secondary hover:bg-well">
-          Pivot
+                    Update
         </button>
       </form>
 
@@ -510,15 +519,15 @@ function Overview({
                 <th
                   key={c.value}
                   className="px-2 py-1.5 text-right text-[11px] font-medium text-ink-secondary"
-                  title={`${c.label} — ${c.total} startup${c.total === 1 ? "" : "s"}`}
+                  title={`${c.label}: ${c.total} startup${c.total === 1 ? "" : "s"}`}
                 >
                   <span className={c.value === UNKNOWN ? "italic text-ink-faint" : ""}>
                     {c.label}
                   </span>
                 </th>
               ))}
-              <th className="px-2 py-1.5 text-right text-[11px] font-medium uppercase tracking-wider text-ink-faint">
-                All
+              <th className="px-2 py-1.5 text-right text-[11px] font-medium uppercase tracking-wider text-ink-faint" title="Each startup counted once. Startups with several sectors or countries appear in more than one cell.">
+                Total
               </th>
             </tr>
           </thead>
@@ -550,7 +559,7 @@ function Overview({
                                   )}%, transparent)`
                                 : undefined,
                           }}
-                          title={`${r.label} × ${c.label} — ${n} startup${n === 1 ? "" : "s"}`}
+                          title={`${r.label}, ${c.label}: ${n} startup${n === 1 ? "" : "s"}`}
                         >
                           {n}
                         </Link>
@@ -575,7 +584,7 @@ function Overview({
                 scope="row"
                 className="sticky left-0 z-10 bg-surface px-2 py-1.5 text-left text-[11px] font-medium uppercase tracking-wider text-ink-faint"
               >
-                All
+                Total
               </th>
               {matrix.cols.map((c) => (
                 <td
@@ -593,36 +602,26 @@ function Overview({
         </table>
       </div>
 
-      <p className="mt-2 text-[11px] leading-relaxed text-ink-faint">
-        Click any number to filter the list to it. A dash is a real gap — nothing
-        in the pool sits there.
-        {matrix.multiCounted && (
-          <>
-            {" "}
-            Totals count each startup once; cells count memberships, so a company
-            with several sectors or countries appears in each and rows can sum
-            higher than their total.
-          </>
-        )}
-        {(matrix.rowsTruncated || matrix.colsTruncated) && (
-          <>
-            {" "}
-            Showing the largest{" "}
-            {[
-              matrix.rowsTruncated ? `${matrix.rows.length} ${rowDim.label.toLowerCase()} values` : null,
-              matrix.colsTruncated ? `${matrix.cols.length} ${colDim.label.toLowerCase()} values` : null,
-            ]
-              .filter(Boolean)
-              .join(" and ")}{" "}
-            — narrow the filters to see the rest.
-          </>
-        )}
+      <p className="mt-2 text-[11px] text-ink-faint">
+        Click a number to see those startups.
+        {(matrix.rowsTruncated || matrix.colsTruncated) && " Largest groups shown."}
       </p>
     </section>
   );
 }
 
+const POC_LABEL: Record<string, string> = {
+  deployed_in_field: "Deployed in the field",
+  pilot_completed: "Pilot completed",
+  none: "No PoC yet",
+};
+
 function SolutionCard({ row: r }: { row: SolutionRow }) {
+  const meta = [
+    r.sectors.join(", "),
+    r.hqCountry ? countryName(r.hqCountry) : null,
+    r.pocStatus ? POC_LABEL[r.pocStatus] ?? null : null,
+  ].filter(Boolean);
   return (
     <div className="animate-rise border border-line bg-surface p-4 transition-colors duration-150 hover:border-line-strong">
       <div className="flex items-start justify-between gap-4">
@@ -634,11 +633,10 @@ function SolutionCard({ row: r }: { row: SolutionRow }) {
             >
               {r.name}
             </Link>
-            {r.domain && <span className="text-xs text-ink-faint">{r.domain}</span>}
             {r.status !== "approved" && <StatusChip status={r.status} />}
             {!r.matchable && (
               <span className="rounded bg-warn-tint px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-warn">
-                held
+                needs PoC
               </span>
             )}
             <PppChip band={r.pppBand} score={r.pppScore} />
@@ -646,30 +644,19 @@ function SolutionCard({ row: r }: { row: SolutionRow }) {
           {r.tagline && (
             <p className="mt-1 truncate text-sm text-ink-secondary">{r.tagline}</p>
           )}
-          <p className="mt-1.5 text-xs text-ink-faint">
-            {[
-              r.sectors.join(", "),
-              r.hqCountry ? `HQ ${countryName(r.hqCountry)}` : null,
-              r.countriesActive.length
-                ? `active: ${r.countriesActive.map(countryName).join(", ")}`
-                : null,
-              r.pocStatus ? `PoC: ${r.pocStatus.replace(/_/g, " ")}` : "PoC: unknown",
-              r.infraIntensity
-                ? `infra: ${r.infraIntensity.replace(/_/g, " ")}`
-                : "infra: unknown",
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
+          {meta.length > 0 && (
+            <p className="mt-1 truncate text-xs text-ink-faint">{meta.join(" · ")}</p>
+          )}
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-1">
-          <span
-            className="font-mono text-xl tabular-nums tracking-tight text-ink"
-            title="Base readiness"
-          >
+        <div className="shrink-0 text-right">
+          <p className="font-mono text-xl tabular-nums tracking-tight text-ink">
             {r.readiness ?? "—"}
-          </span>
-          <ConfidenceChip level={r.confidence} />
+          </p>
+          <p className="text-[11px] text-ink-faint">readiness</p>
+          {/* Only worth a word when it undercuts the number. */}
+          {r.readiness !== null && r.confidence && r.confidence !== "high" && (
+            <p className="text-[11px] text-warn">{r.confidence} confidence</p>
+          )}
         </div>
       </div>
     </div>

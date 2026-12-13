@@ -38,15 +38,17 @@ const { data: jobRows } = await sb
   .from("jobs")
   .select("payload, status, error, created_at")
   .eq("type", "enrich_startup")
-  .in("status", ["queued", "running", "failed"])
+  .in("payload->>startup_id", rows.map((r) => r.id))
   .order("created_at", { ascending: false });
 
 const inFlight = new Set<string>();
+const succeeded = new Set<string>();
 const lastFailure = new Map<string, string>();
 for (const j of jobRows ?? []) {
   const sid = (j.payload as { startup_id?: string })?.startup_id;
   if (typeof sid !== "string") continue;
-  if (j.status === "failed") {
+  if (j.status === "succeeded") succeeded.add(sid);
+  else if (j.status === "failed") {
     if (!lastFailure.has(sid)) lastFailure.set(sid, (j.error as string) ?? "unknown error");
   } else inFlight.add(sid);
 }
@@ -69,11 +71,10 @@ const view = rows.map((r) => {
   const p = (Array.isArray(r.startup_profiles) ? r.startup_profiles[0] : r.startup_profiles) as
     | Record<string, unknown>
     | null;
-  // Mirrors huntFindings: analysed means embedded, and the similarity
-  // RPC returns exactly the embedded rows. profile_text was the previous
-  // marker and this suite is what proved it wrong — any recompute (e.g.
-  // the pg_cron sweep) rebuilds it without a site ever being fetched.
-  const analysed = simBy.has(r.id);
+  // Mirrors huntFindings: analysed means a succeeded analysis job. The
+  // embedding proxy failed here — the cron sweep embeds every profile,
+  // including PocDoc, whose only analysis attempt never reached its site.
+  const analysed = succeeded.has(r.id);
   const pending = inFlight.has(r.id);
   return {
     name: r.name,

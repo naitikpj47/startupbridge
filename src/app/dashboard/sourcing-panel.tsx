@@ -94,18 +94,14 @@ export function SourcingPanel({
   if (running) {
     const ahead = status?.jobsAhead ?? 0;
     return (
-      <div className="mx-auto mt-5 max-w-md">
-        <div className="flex items-center justify-center gap-2 text-sm text-forest-deep">
+      <div className="mt-5">
+        <div className="inline-flex items-center gap-2 text-sm text-forest-deep">
           <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-forest" />
           {status === null
             ? "Starting the search…"
             : ahead > 0
-              ? `Queued — ${ahead} job${ahead === 1 ? "" : "s"} ahead of this one.`
-              : "Searching the open web — four queries, running now."}
-        </div>
-        <div className="mt-4 space-y-2">
-          <div className="shimmer h-3.5 w-full rounded" />
-          <div className="shimmer h-3.5 w-4/5 rounded" />
+              ? `Queued, ${ahead} ahead`
+              : "Searching the web…"}
         </div>
       </div>
     );
@@ -119,7 +115,7 @@ export function SourcingPanel({
           className="bg-forest px-5 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-forest-deep"
         >
           {gaveUp || failed
-            ? "Try the hunt again"
+            ? "Try again"
             : done
               ? "Search again"
               : "Search the web"}
@@ -134,7 +130,7 @@ export function SourcingPanel({
       {(gaveUp || failed) && (
         <p className="mt-2 text-xs text-err">
           {gaveUp
-            ? "That run is taking unusually long — it may still finish in the background."
+            ? "Taking longer than usual. It may still finish."
             : "The last hunt failed."}
         </p>
       )}

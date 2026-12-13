@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
+import { plainText } from "@/lib/ai/style";
 import { requireOfficer } from "@/lib/server/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { rankedMatches, type MatchRow } from "@/lib/matching/engine";
 import { saveBrief, closeProblem, runMatchingForProblem } from "../../actions";
 import { SourcingPanel } from "../../sourcing-panel";
-import { StatusChip, PageTitle, EmptyState } from "../../bits";
+import { StatusChip, PageTitle, EmptyState, Prose } from "../../bits";
 import { MatchList, type MatchDisplay } from "./matches-client";
 import { PilotsPanel, type PilotMatchRow, type PilotData } from "./pilots-panel";
 import { seedObjectives, type PathwayStage } from "@/lib/pilots-shared";
@@ -154,13 +155,13 @@ export default async function ProblemDetail({
           {["open", "matching"].includes(problem.status) && (
             <>
               <form action={runMatchingForProblem.bind(null, id)}>
-                <button className="bg-forest px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-forest-deep">
+                <button className="whitespace-nowrap bg-forest px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-forest-deep">
                   Run matching
                 </button>
               </form>
               <form action={closeProblem.bind(null, id)}>
-                <button className="border border-line px-3 py-1.5 text-xs text-ink-secondary hover:bg-well">
-                  Close
+                <button className="whitespace-nowrap border border-line px-3 py-1.5 text-xs text-ink-secondary hover:bg-well">
+                  Close problem
                 </button>
               </form>
             </>
@@ -170,7 +171,7 @@ export default async function ProblemDetail({
 
       {problem.description && (
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-secondary">
-          {problem.description}
+          {plainText(problem.description)}
         </p>
       )}
 
@@ -180,7 +181,7 @@ export default async function ProblemDetail({
       {(problem.open_questions?.length ?? 0) > 0 && (
         <div className="mt-5 max-w-3xl border-l-2 border-warn bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
-            Open questions — never filled in by the model
+            Open questions
           </p>
           <ul className="mt-1.5 space-y-1">
             {(problem.open_questions as string[]).map((q) => (
@@ -204,15 +205,15 @@ export default async function ProblemDetail({
         {!hasEmbedding ? (
           <div className="mt-4">
             <EmptyState
-              title="Not embedded yet."
-              body="The brief needs to be confirmed and embedded before matching can run — open the problem above, then run matching."
+              title="Not ready to match"
+              body="Save the brief above, then run matching."
             />
           </div>
         ) : allRows.length === 0 ? (
           <div className="mt-4">
             <EmptyState
-              title="No matches scored yet."
-              body='Press "Run matching" to score the approved pool against this problem.'
+              title="No matches yet"
+              body='Press "Run matching" to score the pool against this problem.'
             />
           </div>
         ) : (
@@ -220,13 +221,11 @@ export default async function ProblemDetail({
             {ranked.matches.length === 0 && (
               <div className="mt-4 border border-line bg-surface px-8 py-10 text-center">
                 <p className="font-display text-xl text-ink">
-                  No strong matches yet.
+                  No strong matches yet
                 </p>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
-                  Nothing in the approved pool clears the {ranked.threshold.toFixed(2)}{" "}
-                  similarity bar for this problem — that's worth knowing, and it's
-                  honest. Below are the nearest adjacent candidates, clearly short
-                  of the bar.
+                  Nothing in the pool reaches {Math.round(ranked.threshold * 100)}%
+                  similarity. The closest candidates are below.
                 </p>
               </div>
             )}
@@ -245,12 +244,6 @@ export default async function ProblemDetail({
           pathway toward commercial scale. */}
       <div className="mt-12">
         <h2 className="text-sm font-semibold text-ink">Pilots</h2>
-        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-secondary">
-          Set the terms a funded pilot runs under — budget, implementation
-          window, objectives — then record how it went. Successful pilots can
-          be put on a pathway to commercial scale as a public-private
-          partnership.
-        </p>
         <PilotsPanel
           problemId={id}
           rows={pilotRows}
@@ -263,10 +256,6 @@ export default async function ProblemDetail({
           the problem for good — not only while the match list is empty. */}
       <div className="mt-12">
         <h2 className="text-sm font-semibold text-ink">From the open web</h2>
-        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-ink-secondary">
-          Search beyond the pool for companies with real deployment evidence.
-          You pick which ones are worth analysing before anything is scored.
-        </p>
         <SourcingPanel problemId={id} />
       </div>
     </div>
@@ -283,57 +272,83 @@ function BriefEditor({
   status: string;
 }) {
   const saveDraft = saveBrief.bind(null, problemId);
-  return (
-    <div className="mt-8 border border-line bg-surface p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-ink">Enriched brief</h2>
+  const editor = (
+    <form
+      action={async (formData: FormData) => {
+        "use server";
+        const text = String(formData.get("brief") ?? "");
+        const open = formData.get("intent") === "open";
+        await saveDraft(text, open);
+      }}
+      className="mt-4"
+    >
+      <textarea
+        name="brief"
+        defaultValue={brief ?? ""}
+        className="min-h-56 w-full border border-line bg-paper px-3 py-2 font-mono text-xs leading-relaxed text-ink focus:border-forest focus:outline-none"
+      />
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          name="intent"
+          value="save"
+          className="border border-line px-3.5 py-1.5 text-xs text-ink-secondary hover:bg-well"
+        >
+          Save
+        </button>
         {status === "draft" && (
-          <span className="text-xs text-warn">
-            {brief ? "Awaiting your confirmation" : "Claude is drafting — refresh shortly"}
-          </span>
+          <button
+            name="intent"
+            value="open"
+            className="bg-forest px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-forest-deep"
+          >
+            Confirm and open for matching
+          </button>
         )}
       </div>
-      {!brief && status === "draft" ? (
-        <div className="mt-4 space-y-2">
-          <div className="shimmer h-4 w-full" />
-          <div className="shimmer h-4 w-5/6" />
-          <div className="shimmer h-4 w-2/3" />
+    </form>
+  );
+
+  // A draft needs the officer's eyes, so it stays open. Once confirmed,
+  // the brief folds away and reads as formatted text, with editing one
+  // click further in.
+  if (status === "draft") {
+    return (
+      <div className="mt-8 border border-line bg-surface p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-ink">Brief</h2>
+          <span className="text-xs text-warn">
+            {brief ? "Needs your confirmation" : "Drafting… refresh in a moment"}
+          </span>
+        </div>
+        {brief ? (
+          editor
+        ) : (
+          <div className="mt-4 space-y-2">
+            <div className="shimmer h-4 w-full" />
+            <div className="shimmer h-4 w-5/6" />
+            <div className="shimmer h-4 w-2/3" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <details className="mt-8 border border-line bg-surface p-5">
+      <summary className="cursor-pointer select-none text-sm font-semibold text-ink">
+        Brief
+      </summary>
+      {brief ? (
+        <div className="mt-4 text-sm leading-relaxed text-ink-secondary">
+          <Prose text={brief} />
         </div>
       ) : (
-        <form
-          action={async (formData: FormData) => {
-            "use server";
-            const text = String(formData.get("brief") ?? "");
-            const open = formData.get("intent") === "open";
-            await saveDraft(text, open);
-          }}
-          className="mt-4"
-        >
-          <textarea
-            name="brief"
-            defaultValue={brief ?? ""}
-            className="min-h-56 w-full border border-line bg-paper px-3 py-2 font-mono text-xs leading-relaxed text-ink focus:border-forest focus:outline-none"
-          />
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              name="intent"
-              value="save"
-              className="border border-line px-3.5 py-1.5 text-xs text-ink-secondary hover:bg-well"
-            >
-              Save brief
-            </button>
-            {status === "draft" && (
-              <button
-                name="intent"
-                value="open"
-                className="bg-forest px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-150 hover:bg-forest-deep"
-              >
-                Confirm brief &amp; open for matching
-              </button>
-            )}
-          </div>
-        </form>
+        <p className="mt-3 text-sm text-ink-faint">No brief yet.</p>
       )}
-    </div>
+      <details className="mt-4">
+        <summary className="cursor-pointer select-none text-xs text-forest">Edit</summary>
+        {editor}
+      </details>
+    </details>
   );
 }

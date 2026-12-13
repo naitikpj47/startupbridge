@@ -47,10 +47,10 @@ Enrichment, embeddings, briefings, and sourcing are queued jobs. The UI
 kicks `POST /api/worker/tick` after enqueueing, which drains up to three
 jobs per call. For unattended processing, add a scheduled request:
 
-- **Vercel Cron** — add to `vercel.json`:
-  ```json
-  { "crons": [{ "path": "/api/worker/tick", "schedule": "*/10 * * * *" }] }
-  ```
+- **Vercel Cron** — already in `vercel.json`, daily at 21:00 UTC (Hobby
+  allows daily only; `*/10 * * * *` needs Pro and fails a Hobby build).
+  Cron calls with GET, which the tick accepts only from the scheduler —
+  set `CRON_SECRET` in Vercel to lock it to a bearer token.
 - **Or GitHub Actions** — the nightly workflow already curls the tick
   endpoint when the `APP_URL` secret is set.
 

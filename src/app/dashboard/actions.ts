@@ -1,5 +1,6 @@
 "use server";
 
+import { DEFAULT_PPP_WEIGHTS } from "@/lib/scoring/ppp";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireOfficer } from "@/lib/server/auth";
@@ -190,55 +191,113 @@ export async function addOutreach(matchId: string, formData: FormData) {
 
 // ── Config ──────────────────────────────────────────────────────────────
 
-export async function saveConfig(formData: FormData) {
-  const { sb } = await requireOfficer();
+export interface ConfigResult {
+  error?: string;
+  saved?: boolean;
+  /** What was submitted, echoed back on error so the form keeps it. */
+  values?: Record<string, string>;
+  /** Bumps on every submission so the form remounts with fresh defaults. */
+  version?: number;
+}
 
+/**
+ * Returns an error instead of throwing: a thrown Server Action error
+ * reaches the browser with its message stripped, so an officer would
+ * never learn which field was wrong.
+ */
+export async function saveConfig(
+  prev: ConfigResult,
+  formData: FormData
+): Promise<ConfigResult> {
+  const { sb } = await requireOfficer();
+  const version = (prev.version ?? 0) + 1;
+  const values = Object.fromEntries(
+    [...formData.entries()]
+      .filter(([k]) => !k.startsWith("$ACTION"))
+      .map(([k, v]) => [k, String(v)])
+  );
+  const fail = (error: string): ConfigResult => ({ error, values, version });
+
+  const LABELS: Record<string, string> = {
+    similarity_threshold: "Threshold",
+    adjacent_candidate_limit: "Adjacent candidates",
+    weight_similarity: "Similarity weight",
+    weight_readiness: "Readiness weight",
+    weight_context: "Context weight",
+    weight_strategic: "Partnership weight",
+  };
   const num = (key: string, min: number, max: number) => {
     const v = Number(formData.get(key));
     if (!Number.isFinite(v) || v < min || v > max) {
-      throw new Error(`${key} must be between ${min} and ${max}`);
+      throw new RangeError(`${LABELS[key] ?? key} must be between ${min} and ${max}.`);
     }
     return v;
   };
 
-  const weights = {
-    similarity: num("weight_similarity", 0, 1),
-    readiness: num("weight_readiness", 0, 1),
-    context: num("weight_context", 0, 1),
-    strategic: num("weight_strategic", 0, 1),
-  };
-  const weightSum =
-    weights.similarity + weights.readiness + weights.context + weights.strategic;
-  if (Math.abs(weightSum - 1) > 0.001) {
-    throw new Error(`Final weights must sum to 1.00 (currently ${weightSum.toFixed(2)})`);
-  }
-
-  let countryWeights: Record<string, number>;
   try {
-    countryWeights = JSON.parse(String(formData.get("country_weights") ?? "{}"));
-    if (typeof countryWeights !== "object" || Array.isArray(countryWeights)) throw new Error();
-    for (const [k, v] of Object.entries(countryWeights)) {
-      if (typeof v !== "number" || v < 0 || v > 100) throw new Error();
-      if (k !== "default" && !/^[A-Z]{2}$/.test(k)) throw new Error();
+    const weights = {
+      similarity: num("weight_similarity", 0, 1),
+      readiness: num("weight_readiness", 0, 1),
+      context: num("weight_context", 0, 1),
+      strategic: num("weight_strategic", 0, 1),
+    };
+    const weightSum =
+      weights.similarity + weights.readiness + weights.context + weights.strategic;
+    if (Math.abs(weightSum - 1) > 0.001) {
+      return fail(`Final score weights must sum to 1.00 (now ${weightSum.toFixed(2)}).`);
     }
-  } catch {
-    throw new Error('Partnership priority must be JSON like {"JP": 10, "default": 0} with uppercase ISO keys and weights 0-100');
+
+    let countryWeights: Record<string, number>;
+    try {
+      countryWeights = JSON.parse(String(formData.get("country_weights") ?? "{}"));
+      if (typeof countryWeights !== "object" || Array.isArray(countryWeights)) throw new Error();
+      for (const [k, v] of Object.entries(countryWeights)) {
+        if (typeof v !== "number" || v < 0 || v > 100) throw new Error();
+        if (k !== "default" && !/^[A-Z]{2}$/.test(k)) throw new Error();
+      }
+    } catch {
+      return fail('Partnership priority must be JSON like {"JP": 10, "default": 0}.');
+    }
+
+    // PPP readiness — one field per key; anything absent keeps its default.
+    const ppp: Record<string, number> = {};
+    for (const key of Object.keys(DEFAULT_PPP_WEIGHTS)) {
+      const raw = formData.get(`ppp_${key}`);
+      if (raw === null || raw === "") continue;
+      const v = Number(raw);
+      const max = key === "min_signals_for_ready" ? 8 : 100;
+      if (!Number.isFinite(v) || v < 0 || v > max) {
+        return fail(`PPP ${key.replace(/_/g, " ")} must be between 0 and ${max}.`);
+      }
+      ppp[key] = v;
+    }
+    const pppWeights = { ...DEFAULT_PPP_WEIGHTS, ...ppp };
+    if (pppWeights.approaching_at > pppWeights.ready_at) {
+      return fail("PPP 'approaching' threshold can't be above 'ready'.");
+    }
+
+    const { error } = await sb
+      .from("scoring_config")
+      .update({
+        similarity_threshold: num("similarity_threshold", 0, 1),
+        weight_similarity: weights.similarity,
+        weight_readiness: weights.readiness,
+        weight_context: weights.context,
+        weight_strategic: weights.strategic,
+        adjacent_candidate_limit: num("adjacent_candidate_limit", 0, 10),
+        country_weights: countryWeights,
+        ppp_weights: pppWeights,
+      })
+      .eq("id", true);
+    if (error) return fail(error.message);
+  } catch (e) {
+    if (e instanceof RangeError) return fail(e.message);
+    throw e;
   }
 
-  const { error } = await sb
-    .from("scoring_config")
-    .update({
-      similarity_threshold: num("similarity_threshold", 0, 1),
-      weight_similarity: weights.similarity,
-      weight_readiness: weights.readiness,
-      weight_context: weights.context,
-      weight_strategic: weights.strategic,
-      adjacent_candidate_limit: num("adjacent_candidate_limit", 0, 10),
-      country_weights: countryWeights,
-    })
-    .eq("id", true);
-  if (error) throw new Error(error.message);
   revalidatePath("/dashboard/config");
+  revalidatePath("/dashboard/startups");
+  return { saved: true, version };
 }
 
 // ── CSV import ──────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   DIMENSIONS,
   checkSufficiency,
+  MIN_ANSWER,
   type DimensionKey,
   type IntakeRead,
   type IntakeAnswer,
@@ -139,7 +140,7 @@ export function IntakeFlow({
           onClick={onRestart}
           className="text-xs text-ink-secondary underline-offset-2 hover:text-ink hover:underline"
         >
-          ← Start over
+          Start over
         </button>
         {/* A statement already written stays one click away, unchanged.
             Without this the only route back to it was "Re-write it",
@@ -149,22 +150,20 @@ export function IntakeFlow({
             onClick={() => setReviewing(true)}
             className="text-xs text-forest underline underline-offset-2"
           >
-            Back to your statement, as you left it →
+            Back to your draft
           </button>
         )}
       </div>
 
       <div className="mt-4 border-l-2 border-forest bg-forest-tint/50 py-3 pl-4 pr-4">
         <p className="text-[11px] font-medium uppercase tracking-wider text-forest">
-          What I understood
+          Your request
         </p>
         <p className="mt-1 text-sm leading-relaxed text-ink">{read.understood}</p>
       </div>
 
       <p className="mt-5 max-w-2xl text-sm leading-relaxed text-ink-secondary">
-        Six quick questions so the write-up is yours, not a guess. Click what
-        fits, type anything, or skip — a skipped question is recorded as an
-        open question, never filled in for you.
+        Six quick questions. Skip any you can&apos;t answer.
       </p>
 
       <div className="mt-7 grid grid-cols-1 gap-8 lg:grid-cols-[210px_1fr]">
@@ -195,13 +194,6 @@ export function IntakeFlow({
                 )}
               </div>
             </div>
-
-            {question.quote && (
-              <p className="mt-4 border-l-2 border-line-strong pl-3 text-xs italic text-ink-secondary">
-                You already said: "{question.quote}" — edit it if that's not
-                quite right.
-              </p>
-            )}
 
             {question.options.length > 0 && (
               <div className="mt-5 flex flex-wrap gap-2">
@@ -263,7 +255,7 @@ export function IntakeFlow({
                   onClick={() => setAt(at - 1)}
                   className="border border-line px-3.5 py-2 text-sm text-ink-secondary hover:bg-well"
                 >
-                  ← Back
+                  Back
                 </button>
               )}
               <button
@@ -277,7 +269,7 @@ export function IntakeFlow({
                     : result
                       ? "Re-write it"
                       : "Write it up"
-                  : "Next →"}
+                  : "Next"}
               </button>
               <button
                 onClick={() => {
@@ -288,7 +280,6 @@ export function IntakeFlow({
               >
                 I don't know this
               </button>
-              <span className="text-xs text-ink-faint">⌘/Ctrl + Enter</span>
             </div>
           </div>
 
@@ -301,7 +292,7 @@ export function IntakeFlow({
               >
                 {drafting
                   ? "Writing it up…"
-                  : "That's enough — write it up now, leave the rest open →"}
+                  : "Write it up now"}
               </button>
             </div>
           )}
@@ -339,7 +330,7 @@ function Rail({
         />
         {DIMENSIONS.map((d, i) => {
           const s = drafts[d.key] ?? EMPTY;
-          const answered = !s.unknown && valueOf(s).trim().length >= 3;
+          const answered = !s.unknown && valueOf(s).trim().length >= MIN_ANSWER;
           const here = i === at;
           return (
             <li key={d.key} className="relative">
@@ -374,9 +365,9 @@ function Rail({
                   >
                     {d.label}
                   </span>
-                  <span className="block truncate text-[10px] text-ink-faint">
-                    {s.unknown ? "left open" : answered ? "answered" : d.blurb}
-                  </span>
+                  {s.unknown && (
+                    <span className="block text-[10px] text-ink-faint">skipped</span>
+                  )}
                 </span>
               </button>
             </li>
@@ -441,11 +432,11 @@ function DraftReview({
         onClick={onBack}
         className="text-xs text-ink-secondary underline-offset-2 hover:text-ink hover:underline"
       >
-        ← Back to the questions
+        Back to questions
       </button>
 
       <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-ink-faint">
-        Your problem statement — nothing saved yet
+        Draft (not saved yet)
       </p>
 
       <input
@@ -466,14 +457,13 @@ function DraftReview({
         className="mt-4 min-h-44 w-full border border-line bg-surface px-4 py-3 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
       />
       <p className="mt-1.5 text-xs text-ink-faint">
-        Built only from what you confirmed. Edit anything that isn't right —
-        this is what gets matched against.
+        Built only from your answers. Edit as needed.
       </p>
 
       {gaps.length > 0 && (
         <div className="mt-6 border-l-2 border-warn bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
-            Left open — carried forward, not guessed
+            Open questions
           </p>
           <ul className="mt-2 space-y-1">
             {gaps.map((q) => (
@@ -492,11 +482,8 @@ function DraftReview({
           disabled={title.trim().length < 4 || description.trim().length < 20}
           className="bg-forest px-6 py-2.5 text-sm font-medium text-white transition-colors duration-200 hover:bg-forest-deep disabled:opacity-50"
         >
-          Looks right — find me someone
+          Save and find matches
         </button>
-        <span className="text-xs text-ink-faint">
-          Saves the problem and searches the pool
-        </span>
       </div>
     </div>
   );

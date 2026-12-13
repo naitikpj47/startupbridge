@@ -46,12 +46,22 @@ export function TractionPanel({ metrics }: { metrics: Metrics | null }) {
   const m = metrics ?? {};
   const known = SLOTS.filter((slot) => display(m[slot.key], slot.format) !== null);
 
+  // Nothing on file: one line, not a grid of empty slots.
+  if (known.length === 0) {
+    return (
+      <section className="flex items-baseline justify-between border border-line bg-surface px-5 py-4">
+        <h2 className="text-sm font-semibold text-ink">Traction</h2>
+        <span className="text-xs text-ink-faint">No metrics yet</span>
+      </section>
+    );
+  }
+
   return (
     <section className="border border-line bg-surface p-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-sm font-semibold text-ink">Traction</h2>
         <span className="text-[11px] uppercase tracking-wider text-ink-faint">
-          context only — never scored
+          not scored
         </span>
       </div>
 
@@ -84,14 +94,6 @@ export function TractionPanel({ metrics }: { metrics: Metrics | null }) {
         })}
       </div>
 
-      {known.length === 0 && (
-        <p className="mt-3 text-xs leading-relaxed text-ink-faint">
-          No commercial metrics on file yet. These are populated by CSV import
-          from a premium database, by enrichment when a company publishes
-          them, or by a reviewer after a conversation — and stay empty rather
-          than guessed.
-        </p>
-      )}
     </section>
   );
 }

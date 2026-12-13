@@ -81,12 +81,12 @@ async function databaseChecks(): Promise<Check[]> {
   if (!url || !key) {
     const detail = "Awaiting Supabase keys in .env.local";
     return [
-      { label: "Database schema", detail, state: "waiting" },
-      { label: "Seed data", detail, state: "waiting" },
+      { label: "Database", detail, state: "waiting" },
+      { label: "Data", detail, state: "waiting" },
     ];
   }
 
-  const [config, startups, problems, regions, scored, vectors, briefs, matches, strong] =
+  const [config, startups, problems, regions, scored, vectors, briefs, matches, strong, queued, failed] =
     await Promise.all([
       headCount(url, key, "scoring_config"),
       headCount(url, key, "startups"),
@@ -97,30 +97,32 @@ async function databaseChecks(): Promise<Check[]> {
       headCount(url, key, "problems", "enriched_brief=not.is.null"),
       headCount(url, key, "matches"),
       headCount(url, key, "matches", "similarity=gte.0.5"),
+      headCount(url, key, "jobs", "status=eq.queued"),
+      headCount(url, key, "jobs", "status=eq.failed"),
     ]);
 
   const schema: Check =
     config === null
       ? {
-          label: "Database schema",
-          detail: "Migrations not applied yet",
+          label: "Database",
+          detail: "Migrations not applied",
           state: "waiting",
         }
       : {
-          label: "Database schema",
-          detail: `Tables in place, scoring config loaded (${config} row)`,
+          label: "Database",
+          detail: "Schema and scoring config loaded",
           state: "ready",
         };
 
   const seed: Check =
     startups === null || problems === null
       ? {
-          label: "Seed data",
-          detail: "Not seeded yet",
+          label: "Data",
+          detail: "No data yet",
           state: "waiting",
         }
       : {
-          label: "Seed data",
+          label: "Data",
           detail: `${startups} startups · ${problems} problems · ${regions ?? 0} countries mapped`,
           state: startups > 0 && problems > 0 ? "ready" : "attention",
         };
@@ -134,8 +136,10 @@ async function databaseChecks(): Promise<Check[]> {
         }
       : {
           label: "AI pipeline",
-          detail: `${scored} scored · ${vectors} embedded · ${briefs} problem briefs`,
-          state: vectors === startups && briefs === problems ? "ready" : "attention",
+          detail: `${vectors} startups embedded · ${scored} scored · ${briefs} of ${problems} problems briefed`,
+          // Un-analysed hunt findings are expected; a problem with no
+          // brief is not — it cannot be matched.
+          state: briefs === problems ? "ready" : "attention",
         };
 
   const matching: Check =
@@ -151,7 +155,16 @@ async function databaseChecks(): Promise<Check[]> {
           state: "ready",
         };
 
-  return [schema, seed, pipeline, matching];
+  const queue: Check =
+    queued === null
+      ? { label: "Job queue", detail: "Unavailable", state: "attention" }
+      : {
+          label: "Job queue",
+          detail: `${queued} waiting · ${failed ?? 0} failed (all time)`,
+          state: queued > 25 ? "attention" : "ready",
+        };
+
+  return [schema, seed, pipeline, matching, queue];
 }
 
 const chipStyles: Record<CheckState, string> = {
@@ -172,15 +185,8 @@ export default async function Home() {
 
   const checks: Check[] = [
     {
-      label: "Application scaffold",
-      detail: "Next.js, TypeScript, Tailwind",
-      state: "ready",
-    },
-    {
-      label: "Environment file",
-      detail: process.env.ANTHROPIC_MODEL
-        ? ".env.local loaded"
-        : ".env.local present, values pending",
+      label: "Configuration",
+      detail: process.env.ANTHROPIC_MODEL ? "Environment loaded" : "Values missing",
       state: process.env.ANTHROPIC_MODEL ? "ready" : "waiting",
     },
     await supabaseCheck(),
@@ -194,25 +200,18 @@ export default async function Home() {
           <span className="text-sm font-semibold tracking-tight">
             StartupBridge
           </span>
-          <span className="text-xs uppercase tracking-wider text-ink-faint">
-            Working name
-          </span>
+
         </div>
       </header>
 
       <main className="flex-1">
-        <div className="mx-auto w-full max-w-6xl px-6 py-24">
+        <div className="mx-auto w-full max-w-6xl px-6 py-16">
           <div className="max-w-2xl animate-rise">
-            <p className="text-xs font-medium uppercase tracking-widest text-forest">
+            <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
               System status
-            </p>
-            <h1 className="mt-4 font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
-              Deployable startups, matched to real problem statements.
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-ink-secondary">
-              Live health of the platform: configuration, database, the
-              enrichment pipeline, and the matching engine. Anything not
-              reading Ready needs attention before it affects officers.
+            <p className="mt-3 text-base text-ink-secondary">
+              Anything not Ready needs attention.
             </p>
           </div>
 
@@ -242,7 +241,7 @@ export default async function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex h-14 w-full max-w-6xl items-center px-6">
           <p className="text-xs text-ink-faint">
-            Team-only. Counts come straight from the database.
+            Live counts from the database.
           </p>
         </div>
       </footer>

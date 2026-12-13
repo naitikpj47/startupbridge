@@ -1,11 +1,12 @@
 "use client";
 
+import { plainText } from "@/lib/ai/style";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { MatchRow } from "@/lib/matching/engine";
 import { setMatchStatus, regenerateBriefing, addOutreach } from "../../actions";
-import { ConfidenceChip, StatusChip } from "../../bits";
+import { ConfidenceChip, StatusChip, Prose, flagText } from "../../bits";
 import { CountUp } from "../../count-up";
 
 export interface MatchDisplay extends MatchRow {
@@ -53,7 +54,7 @@ export function MatchList({
       {adjacent.length > 0 && (
         <>
           <p className="pt-2 text-xs uppercase tracking-wider text-ink-faint">
-            Adjacent — below the {threshold.toFixed(2)} similarity bar
+            Close, but below {Math.round(threshold * 100)}% similarity
           </p>
           {adjacent.map((m) => (
             <MatchCard key={m.id} match={m} adjacent />
@@ -129,20 +130,20 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
             >
               {match.name}
             </Link>
-            <ConfidenceChip level={match.data_confidence} />
+            <ConfidenceChip level={match.data_confidence} quietWhenHigh />
             {adjacent && (
               <span className="rounded bg-well px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-ink-faint">
-                adjacent
+                below bar
               </span>
             )}
           </div>
           <p className="mt-0.5 font-mono text-xs tabular-nums text-ink-faint">
-            sim {match.similarity.toFixed(3)}
+            {Math.round(match.similarity * 100)}% similar
           </p>
           {match.verifyFlags.length > 0 && (
             <p className="mt-1 text-xs text-warn">
-              Verify before intro: {match.verifyFlags.length} open item
-              {match.verifyFlags.length > 1 ? "s" : ""}
+              {match.verifyFlags.length} thing{match.verifyFlags.length > 1 ? "s" : ""} to
+              check before an intro
             </p>
           )}
         </div>
@@ -162,7 +163,7 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
             onClick={() => setOpen(!open)}
             className="border border-line px-2.5 py-1 text-xs text-ink-secondary hover:bg-well"
           >
-            {open ? "Less" : "More"}
+            {open ? "Hide" : "Details"}
           </button>
         </div>
       </div>
@@ -174,7 +175,7 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
               {match.verifyFlags.map((flag, i) => (
                 <li key={i} className="flex items-start gap-1.5 text-xs text-warn">
                   <span className="mt-0.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-warn" />
-                  {flag}
+                  {flagText(flag)}
                 </li>
               ))}
             </ul>
@@ -183,7 +184,7 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
           <div>
             <p className="text-xs uppercase tracking-wider text-ink-secondary">Rationale</p>
             {match.rationale ? (
-              <p className="mt-1 text-sm leading-relaxed text-ink">{match.rationale}</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink">{plainText(match.rationale)}</p>
             ) : generating ? (
               <div className="mt-2 space-y-1.5">
                 <div className="shimmer h-3.5 w-full" />
@@ -191,7 +192,7 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
               </div>
             ) : (
               <p className="mt-1 text-sm text-ink-faint">
-                Generated when the match is shortlisted.
+                Written when you shortlist.
               </p>
             )}
           </div>
@@ -212,7 +213,7 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
                   disabled={pending}
                   className="text-[11px] text-warn underline underline-offset-2"
                 >
-                  Profile changed since — regenerate
+                  Regenerate (profile changed)
                 </button>
               )}
               {match.briefing_note && !match.briefingStale && (
@@ -226,8 +227,8 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
               )}
             </div>
             {match.briefing_note ? (
-              <div className="mt-2 max-h-80 overflow-y-auto whitespace-pre-line border border-line bg-paper p-4 text-sm leading-relaxed text-ink">
-                {match.briefing_note}
+              <div className="mt-2 max-h-96 overflow-y-auto border border-line bg-paper p-4 text-sm leading-relaxed text-ink">
+                <Prose text={match.briefing_note} />
               </div>
             ) : generating ? (
               <div className="mt-2 space-y-1.5">
@@ -237,14 +238,14 @@ function MatchCard({ match, adjacent }: { match: MatchDisplay; adjacent: boolean
               </div>
             ) : (
               <p className="mt-1 text-sm text-ink-faint">
-                Generated with the rationale on shortlist.
+                Written when you shortlist.
               </p>
             )}
           </div>
 
           <div>
             <p className="text-xs uppercase tracking-wider text-ink-secondary">
-              Outreach log
+              Outreach
             </p>
             {match.outreach.length > 0 && (
               <ul className="mt-2 space-y-1.5">

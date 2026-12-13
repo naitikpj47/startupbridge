@@ -1,14 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOfficer } from "@/lib/server/auth";
+import { computePppReadiness, pppWeightsFrom, bestPilotOutcome } from "@/lib/scoring/ppp";
 import { evaluateGate } from "@/lib/matching/gate";
 import { markClaimed } from "../../actions";
-import { BigScore, ConfidenceChip, StatusChip, FlagList, PageTitle } from "../../bits";
+import { BigScore, ConfidenceChip, StatusChip, FlagList, PageTitle, PppChip } from "../../bits";
 import type { ReviewFlag } from "@/lib/provenance";
 import { countryNames } from "@/lib/countries";
 import { TractionPanel, type Metrics } from "../metrics";
 
 export const dynamic = "force-dynamic";
+
+const WEAK_SOURCES: Record<string, string> = {
+  ai_inferred: "AI-inferred",
+  scraped: "from the web",
+};
 
 export default async function StartupDetail({
   params,
@@ -44,6 +50,7 @@ export default async function StartupDetail({
     sectors: string[] | null;
     sdg_tags: string[] | null;
     metrics: Metrics | null;
+    affiliations_confirmed_none: boolean;
   };
   const s = raw as unknown as {
     id: string;
@@ -65,6 +72,33 @@ export default async function StartupDetail({
   };
 
   const p = Array.isArray(s.startup_profiles) ? s.startup_profiles[0] : s.startup_profiles;
+
+  const [{ data: pilotRows }, { data: configRow }] = await Promise.all([
+    sb
+      .from("pilots")
+      .select("outcome, matches!inner(startup_id)")
+      .eq("matches.startup_id", id)
+      .eq("status", "completed"),
+    sb.from("scoring_config").select("ppp_weights").single(),
+  ]);
+  const verifiedAffiliations = (s.affiliations ?? []).filter((a) => a.verified).length;
+  const ppp = computePppReadiness(
+    {
+      gov_experience: p?.gov_experience ?? null,
+      poc_status: p?.poc_status ?? null,
+      infra_intensity: p?.infra_intensity ?? null,
+      funding_raised_usd:
+        p?.funding_raised_usd == null ? null : Number(p.funding_raised_usd),
+      team_size: p?.team_size ?? null,
+      backing:
+        verifiedAffiliations > 0 ? true : p?.affiliations_confirmed_none ? false : null,
+      countries_active: p?.countries_active ?? [],
+      pilot_outcome: bestPilotOutcome(
+        ((pilotRows ?? []) as { outcome: string | null }[]).map((r) => r.outcome)
+      ),
+    },
+    pppWeightsFrom((configRow as { ppp_weights?: unknown } | null)?.ppp_weights)
+  );
   const gate = p ? evaluateGate(p) : null;
   const flags = (s.review_flags ?? []) as ReviewFlag[];
   const provenance = (p?.field_provenance ?? {}) as Record<string, string>;
@@ -75,8 +109,9 @@ export default async function StartupDetail({
         <span className="text-xs uppercase tracking-wider text-ink-secondary">{label}</span>
         <span className="text-right text-sm text-ink">{value ?? "—"}</span>
       </div>
-      {provKey && provenance[provKey] && (
-        <p className="mt-0.5 text-right text-[11px] text-ink-faint">{provenance[provKey].replace("_", " ")}</p>
+      {/* Source is only worth showing when it is a weaker one. */}
+      {provKey && WEAK_SOURCES[provenance[provKey]] && (
+        <p className="mt-0.5 text-right text-[11px] text-warn">{WEAK_SOURCES[provenance[provKey]]}</p>
       )}
     </div>
   );
@@ -117,17 +152,50 @@ export default async function StartupDetail({
             )}
           </div>
 
-          <div className="border border-line bg-surface p-5">
-            <div className="flex items-baseline justify-between">
-              <span className="text-xs uppercase tracking-wider text-ink-secondary">
-                Readiness
-              </span>
-              <ConfidenceChip level={p?.data_confidence ?? null} />
+          <div className="space-y-4">
+            <div className="border border-line bg-surface p-5">
+              <div className="flex items-baseline justify-between">
+                <span className="text-xs uppercase tracking-wider text-ink-secondary">
+                  Readiness
+                </span>
+                <ConfidenceChip level={p?.data_confidence ?? null} />
+              </div>
+              <div className="mt-1"><BigScore value={p?.base_readiness ?? null} /></div>
             </div>
-            <div className="mt-1"><BigScore value={p?.base_readiness ?? null} /></div>
-            <p className="mt-1 text-xs leading-snug text-ink-faint">
-              Confidence is shown beside the score, never folded into it.
-            </p>
+
+            <div className="border border-line bg-surface p-5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs uppercase tracking-wider text-ink-secondary">
+                  PPP readiness
+                </span>
+                <PppChip band={ppp.band} score={null} />
+              </div>
+              <div className="mt-1"><BigScore value={ppp.score} /></div>
+              {ppp.score === null ? (
+                <p className="mt-1 text-xs text-ink-faint">Not enough data yet</p>
+              ) : (
+                <details className="mt-2">
+                  <summary className="cursor-pointer select-none text-xs text-forest">
+                    See why
+                  </summary>
+                  <ul className="mt-2 space-y-1.5 border-t border-line pt-2">
+                  {ppp.signals
+                    .filter((sig) => sig.known)
+                    .map((sig) => (
+                      <li key={sig.key} className="text-xs leading-snug">
+                        <span className="text-ink-secondary">{sig.label}:</span>{" "}
+                        <span className="text-ink">{sig.note}</span>
+                      </li>
+                    ))}
+                  {ppp.knownCount < ppp.signals.length && (
+                    <li className="text-xs text-ink-faint">
+                      Unknown: {ppp.signals.filter((sig) => !sig.known).map((sig) => sig.label.toLowerCase()).join(", ")}
+                    </li>
+                  )}
+                </ul>
+                </details>
+              )}
+            </div>
           </div>
         </div>
 
@@ -226,7 +294,7 @@ export default async function StartupDetail({
                       </Link>
                       <span className="flex shrink-0 items-center gap-2">
                         <span className="font-mono text-xs tabular-nums text-ink-secondary">
-                          {m.final_score} · sim {m.similarity.toFixed(2)}
+                          {m.final_score}
                         </span>
                         <StatusChip status={m.status} />
                       </span>

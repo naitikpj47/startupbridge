@@ -602,26 +602,19 @@ the price inline. *Judgement first, spend second.*
 Server-side, `analyseCandidates()` re-checks ownership against `sourced_for`
 and filters candidates already in flight, so a double-click cannot double-spend.
 
-### 8.3 `analysed` is completion, not score
+### 8.3 `analysed` means a succeeded analysis job
 
 ```ts
-const analysed = simByStartup.has(r.id); // embedded ⇔ analysed
+const analysed = succeeded.has(r.id); // a succeeded enrich_startup job exists
 ```
 
-The marker has been wrong twice, and both times a test caught it, so the
-history is worth keeping. `base_readiness` is NULL after a fully successful
-analysis (website enrichment writes none of the six readiness signals), so
-keying off it made every paid analysis report "never analysed" — rows reverted
-to unticked checkboxes and could be paid for again forever. The first fix,
-`profile_text`, looked right but is rebuilt by *any* recompute: the pg_cron
-sweep wrote it for candidates whose sites were never fetched, which the live
-findings test caught on its next run.
-
-The embedding is the artifact only the end of the analysis chain produces, and
-it is also the point of the exercise — analysed means scoreable, scoreable
-means embedded. The similarity RPC returns exactly the embedded rows, so
-presence in its result is the flag. Readiness stays NULL and displays as `—`,
-which is the honest answer.
+Three proxies were tried first and each was wrong, every time caught by a
+test. `base_readiness` stays NULL after a successful analysis, because website
+enrichment writes none of the six readiness signals. `profile_text` and then
+the embedding both looked right, but the pg_cron sweep rebuilds both for every
+profile, so a candidate whose site never loaded (PocDoc) still read as
+analysed. The job record is the analysis itself, so it is the only flag that
+cannot be faked by background upkeep. Readiness stays NULL and shows as `—`.
 
 ### 8.4 Failures are visible
 
@@ -1087,25 +1080,15 @@ And a third round, adding the browse-and-fund half of the product:
 Listed plainly because a document that only describes the happy path is a
 liability.
 
-### Likely broken
+### Fixed in the 13 Dec 2026 pass
 
-**The Vercel cron probably does nothing.** `vercel.json` targets
-`/api/worker/tick`, but that route exports only `POST`. Vercel Cron invokes its
-target with **GET**, which would return 405 and silently drain nothing. The
-GitHub Actions nightly loop uses `curl -X POST` explicitly and is unaffected, as
-are the five in-app kicks. *Fix: add a `GET` export delegating to the same
-drain.* Nothing in the repo shows this having been tested end to end.
-
-**`/api/prefill` queues at the wrong priority.** It inserts directly rather than
-through `enqueueJob()`, so it lands at the column default `priority = 0` even
-though `jobPriority("prefill_url")` returns 10. A public /submit pre-fill
-therefore queues behind background enrichment — exactly the failure the
-priority migration was written to fix.
-
-### Stale documentation
-
-`DEPLOY.md` §4 still recommends the Pro-plan schedule `*/10 * * * *`. An
-operator following it verbatim on Hobby will **break their deploy**.
+- **Vercel cron** now reaches the worker. Cron calls with GET; the tick route
+  accepts GET only from the scheduler (the `vercel-cron` user agent, or a
+  `CRON_SECRET` bearer token when that variable is set).
+- **`/api/prefill`** queues at foreground priority, as `jobPriority()` intends.
+- **`DEPLOY.md` §4** no longer recommends the Pro-only `*/10` schedule.
+- **Config save** returns errors inline instead of throwing, keeps what the
+  officer typed after a rejected save, and exposes the PPP weights.
 
 ### Not CI-safe
 

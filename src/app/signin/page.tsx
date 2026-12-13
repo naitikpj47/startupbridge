@@ -22,7 +22,7 @@ function SignInForm() {
     const { error: err } = await sb.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (err) {
-      setError("Sign-in failed — check the email and password.");
+      setError("Wrong email or password.");
       return;
     }
     router.push("/dashboard");
@@ -48,7 +48,7 @@ function SignInForm() {
       <main className="flex flex-1 items-center justify-center px-6">
         <div className="w-full max-w-sm animate-rise">
           <h1 className="font-display text-3xl tracking-tight text-ink">
-            Sign in.
+            Sign in
           </h1>
           <p className="mt-2 text-sm text-ink-secondary">
             For program officers and the review team.

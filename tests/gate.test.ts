@@ -32,7 +32,7 @@ check(
 check(
   "and the message says why",
   checkSufficiency(build({ problem: "decrease malaria", where: "Thailand" })).message.startsWith(
-    "That's a topic and a place"
+    "Add one more detail"
   ),
   true
 );
@@ -121,7 +121,7 @@ const full = checkSufficiency(
 );
 check("all six -> ok", full.ok, true);
 check("all six -> nothing missing", full.missing, []);
-check("all six -> precise message", full.message, "Everything's covered — this will be a precise brief.");
+check("all six -> precise message", full.message, "All covered.");
 
 // Partial: gaps are counted honestly, not hidden.
 const partial = checkSufficiency(
@@ -131,7 +131,7 @@ check("partial -> 3 gaps named", partial.missing, ["today", "constraints", "succ
 check("partial -> confirmed lists exactly the three", partial.confirmed, ["problem", "where", "who"]);
 check(
   "partial -> message admits the gaps",
-  partial.message.includes("3 areas will be written up as an open question"),
+  partial.message.includes("3 left open"),
   true
 );
 

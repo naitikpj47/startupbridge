@@ -1,4 +1,5 @@
 import { anthropicClient, firstText } from "@/lib/ai/claude";
+import { PLAIN_STYLE } from "@/lib/ai/style";
 
 /**
  * Context cards shown while the Ask pipeline runs — the loading screen
@@ -53,7 +54,7 @@ export async function generateAskFacts(ask: string): Promise<AskFact[]> {
       "in words instead ('most', 'a persistent minority', 'seasonally').\n\n" +
       "Prefer the non-obvious: why the problem resists easy fixes, what " +
       "usually fails in the field, what a solution has to survive. Refer to " +
-      "institutions generically — never name a real organization.",
+      "institutions generically, never name a real organization." + PLAIN_STYLE,
     messages: [
       {
         role: "user",

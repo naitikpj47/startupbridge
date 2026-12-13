@@ -120,7 +120,7 @@ export default function ImportPage() {
     <div>
       <PageTitle
         title="CSV import"
-        sub="Bulk-load startups from a database export. Deduped on domain; provenance recorded as premium_db; everything lands in the review queue."
+        sub="Bulk-load startups from a CSV. Duplicates are skipped; imports go to the review queue."
       />
 
       <div className="mt-8 space-y-6">
@@ -187,8 +187,7 @@ export default function ImportPage() {
               </ul>
             )}
             <p className="mt-2 text-xs text-ink-faint">
-              Imports are scoring in the background and will appear in the
-              review queue — use "sort by relevance" there for bulk review.
+              Scoring in the background. They'll appear in the review queue.
             </p>
           </div>
         )}

@@ -87,28 +87,27 @@ export async function huntFindings(problemId: string): Promise<FindingsView> {
     return { findings: [], threshold: config.similarityThreshold, analysing: 0 };
   }
 
-  // Analysis jobs for these candidates. Payload is jsonb, so filter in
-  // JS rather than build an `or` of jsonb path predicates. Failures are
-  // fetched too: a candidate whose site blocks the fetcher must say so,
-  // not quietly revert to looking like it was never analysed. Roughly
-  // two in five sourced domains are unreachable in practice.
+  // Every analysis job for these candidates. The job record is the only
+  // trustworthy "analysed" marker — see the note on `analysed` below.
+  // Failures matter too: roughly two in five sourced domains are
+  // unreachable, and a failed run must say so on its row.
   const { data: jobRows } = await admin
     .from("jobs")
     .select("payload, status, error, created_at")
     .eq("type", "enrich_startup")
-    .in("status", ["queued", "running", "failed"])
+    .in("payload->>startup_id", ids)
     .order("created_at", { ascending: false });
   const inFlight = new Set<string>();
+  const succeeded = new Set<string>();
   const lastFailure = new Map<string, string>();
   for (const j of jobRows ?? []) {
     const sid = (j.payload as { startup_id?: string })?.startup_id;
     if (typeof sid !== "string") continue;
-    if (j.status === "failed") {
-      // Rows are newest-first, so the first failure seen is the latest.
+    if (j.status === "succeeded") succeeded.add(sid);
+    else if (j.status === "failed") {
+      // Newest-first, so the first failure seen is the latest.
       if (!lastFailure.has(sid)) lastFailure.set(sid, j.error ?? "unknown error");
-    } else {
-      inFlight.add(sid);
-    }
+    } else inFlight.add(sid);
   }
 
   // Similarity is only meaningful once a candidate has an embedding,
@@ -139,17 +138,13 @@ export async function huntFindings(problemId: string): Promise<FindingsView> {
           sectors: string[] | null;
         }
       | null;
-    // Completion, not score — and the marker has been wrong twice, so
-    // the reasoning matters. base_readiness is NULL after a successful
-    // analysis (website enrichment writes none of the six readiness
-    // signals). profile_text looked right but is rebuilt by ANY
-    // recompute — the pg_cron sweep wrote it for candidates whose sites
-    // were never fetched, which the live test caught. The embedding is
-    // the artifact that only the end of the analysis chain produces,
-    // and it is also the point of the exercise: analysed means
-    // scoreable, scoreable means embedded. The similarity RPC returns
-    // exactly the embedded rows, so presence in its result IS the flag.
-    const analysed = simByStartup.has(r.id);
+    // A succeeded enrich_startup job, and nothing else. Three proxies
+    // have each been wrong: base_readiness (NULL after a successful
+    // run — enrichment writes none of the readiness signals),
+    // profile_text, then the embedding (the pg_cron sweep rebuilds both
+    // for every profile, so a candidate whose site never loaded looked
+    // analysed). The job record is the analysis itself.
+    const analysed = succeeded.has(r.id);
     return {
       id: r.id,
       name: r.name,
@@ -207,7 +202,8 @@ export async function analyseCandidates(
     .from("jobs")
     .select("payload")
     .eq("type", "enrich_startup")
-    .in("status", ["queued", "running"]);
+    .in("status", ["queued", "running"])
+    .in("payload->>startup_id", allowed);
   const inFlight = new Set(
     (jobRows ?? [])
       .map((j) => (j.payload as { startup_id?: string })?.startup_id)

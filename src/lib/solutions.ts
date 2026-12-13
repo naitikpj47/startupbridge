@@ -119,7 +119,8 @@ export function parseFilters(params: Params): SolutionFilters {
 export function activeFilterCount(f: SolutionFilters): number {
   let n = 0;
   if (f.q) n++;
-  if (f.status !== "approved") n++;
+  // "any" widens the pool rather than narrowing it — not a filter.
+  if (f.status !== "approved" && f.status !== "any") n++;
   if (f.fit) n++;
   if (f.gov) n++;
   if (f.backing) n++;
@@ -376,7 +377,7 @@ export const MATRIX_DIMENSIONS: MatrixDimension[] = [
     key: "ppp", label: "PPP readiness", param: "ppp",
     values: (r) => [r.pppBand],
     format: (v) =>
-      ({ ready: "PPP ready", approaching: "approaching", pilot_first: "pilot first", unassessed: "not assessable" })[v] ?? v,
+      ({ ready: "PPP ready", approaching: "close", pilot_first: "not yet", unassessed: "no data" })[v] ?? v,
   },
   {
     key: "gov", label: "Government experience", param: "gov",
@@ -517,10 +518,10 @@ export function coverageOf(rows: SolutionRow[]): Coverage {
     total: rows.length,
     vetted: count((r) => r.status === "approved"),
     bars: [
-      { label: "Sector recorded", known: count((r) => r.sectors.length > 0) },
-      { label: "Proof of concept known", known: count((r) => r.pocStatus !== null) },
-      { label: "Readiness scored", known: count((r) => r.readiness !== null) },
-      { label: "Analysed (embedded)", known: count((r) => r.profileText !== null) },
+      { label: "Sector", known: count((r) => r.sectors.length > 0) },
+      { label: "PoC status", known: count((r) => r.pocStatus !== null) },
+      { label: "Readiness", known: count((r) => r.readiness !== null) },
+      { label: "PPP", known: count((r) => r.pppScore !== null) },
     ],
   };
 }

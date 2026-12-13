@@ -1,4 +1,5 @@
 import { anthropicClient, anthropicModel, firstText } from "@/lib/ai/claude";
+import { PLAIN_STYLE } from "@/lib/ai/style";
 import {
   DIMENSIONS,
   LABEL,
@@ -72,7 +73,7 @@ const READ_SCHEMA = {
           question: {
             type: "string",
             description:
-              "A warm, specific question a knowledgeable colleague would ask — " +
+              "A warm, specific question a knowledgeable colleague would ask, " +
               "second person, under 90 characters, no jargon. Ask even when " +
               "captured, phrased as a refinement.",
           },
@@ -104,7 +105,7 @@ const READ_SCHEMA = {
 const READ_SYSTEM =
   "You are helping a public-sector program officer turn a rough need into " +
   "a problem statement that a startup could actually respond to. You are " +
-  "the colleague who asks the good questions — not a form.\n\n" +
+  "the colleague who asks the good questions, not a form.\n\n" +
   "THE ONE RULE: you do not know anything about their situation that they " +
   "have not told you. Their message is the only evidence that exists. " +
   "Marking a dimension `captured` when they did not actually say it is the " +
@@ -112,13 +113,14 @@ const READ_SYSTEM =
   "officer's mouth and everything downstream treats it as their intent.\n\n" +
   "Test before capturing: can you quote the substring of their message " +
   "that establishes it? If not, it is missing. Naming a disease and a " +
-  "country captures the problem and the location — nothing else.\n\n" +
+  "country captures the problem and the location, nothing else.\n\n" +
   "Your options are OFFERS, not guesses at the truth. Make them concrete " +
   "and field-realistic so clicking one is faster than typing, and make " +
   "them genuinely different from each other so the choice carries " +
   "information. Never put a statistic, percentage, year or currency " +
-  "figure in an option. Never name a real organization — say 'district " +
-  "health office', 'the implementing partner', 'program officers'.";
+  "figure in an option. Never name a real organization, say 'district " +
+  "health office', 'the implementing partner', 'program officers'." +
+  PLAIN_STYLE;
 
 /** One call: understand what they said, ask about what they didn't. */
 export async function readAsk(ask: string): Promise<IntakeRead> {
@@ -256,18 +258,19 @@ export async function draftProblem(
       "You are working from a record of what a program officer explicitly " +
       "said and confirmed. That record is the complete extent of what is " +
       "known. You have no other information about this situation, and you " +
-      "must not supply any — not context you believe is standard for the " +
+      "must not supply any, not context you believe is standard for the " +
       "region, not typical causes, not likely affected groups, not " +
       "plausible constraints, and above all not numbers.\n\n" +
       "An incomplete statement that is entirely true is useful. A complete " +
       "statement containing one invented detail is worse than nothing, " +
       "because a program officer will send it onward believing it is theirs.\n\n" +
       "Where something is unknown, say so plainly in the description or " +
-      "leave it out — do not paper over it with generalities. Refer to " +
+      "leave it out, do not paper over it with generalities. Refer to " +
       "institutions generically; never name a real organization.\n\n" +
       "Write it as the officer would send it onward: a statement about the " +
       "problem, not a report on how you gathered it. The reader should never " +
-      "see the seams of this process.",
+      "see the seams of this process." +
+      PLAIN_STYLE,
     messages: [
       {
         role: "user",

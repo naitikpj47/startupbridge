@@ -82,6 +82,8 @@ console.log("\nsolutions filter engine");
 // Defaults: approved pool, readiness sort, nothing else narrowing.
 check("default status is the vetted pool", f({}).status, "approved");
 check("default is zero narrowing filters", activeFilterCount(f({})), 0);
+check("widening to any status is not a narrowing filter", activeFilterCount(f({ status: "any" })), 0);
+check("a specific status is", activeFilterCount(f({ status: "under_review" })), 1);
 check("a submitted row is hidden by default", matchesFilters(row({ status: "submitted" }), f({})), false);
 check("status=any shows it", matchesFilters(row({ status: "submitted" }), f({ status: "any" })), true);
 

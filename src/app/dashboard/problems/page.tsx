@@ -40,14 +40,14 @@ export default async function ProblemsPage() {
     <div>
       <PageTitle
         title="Past asks"
-        sub="Every need that has been put to the platform, and what came of it."
+        sub="Every need asked, and what came of it."
       />
 
       <div className="mt-8 space-y-3">
         {(problems ?? []).length === 0 && (
           <EmptyState
-            title="Nothing asked yet."
-            body="Head to Ask and describe a need — it lands here with whatever the platform found."
+            title="Nothing asked yet"
+            body="Describe a need on Ask and it will appear here."
           />
         )}
         {(problems ?? []).map((p) => {
