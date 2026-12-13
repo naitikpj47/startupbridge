@@ -181,54 +181,56 @@ function PilotCard({
             </p>
           )}
 
-          <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
-            {(p.status === "drafted" || p.status === "agreed") && (
-              <>
+          {p.status !== "completed" && p.status !== "cancelled" && (
+            <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3">
+              {(p.status === "drafted" || p.status === "agreed") && (
+                <>
+                  <button
+                    onClick={() => setEditing(true)}
+                    className="text-xs text-ink-secondary underline-offset-2 hover:text-ink hover:underline"
+                  >
+                    Edit terms
+                  </button>
+                  {p.status === "drafted" && (
+                    <ActionButton
+                      label="Mark agreed"
+                      busy={busy}
+                      onClick={() =>
+                        run(() => setPilotStatus(problemId, row.matchId, "agreed"))
+                      }
+                    />
+                  )}
+                  {p.status === "agreed" && (
+                    <ActionButton
+                      label="Pilot is underway"
+                      busy={busy}
+                      onClick={() =>
+                        run(() => setPilotStatus(problemId, row.matchId, "underway"))
+                      }
+                    />
+                  )}
+                </>
+              )}
+              {p.status === "underway" && (
+                <OutcomeRecorder
+                  busy={busy}
+                  onRecord={(outcome, notes) =>
+                    run(() => recordPilotOutcome(problemId, row.matchId, outcome, notes))
+                  }
+                />
+              )}
+              {(p.status === "drafted" || p.status === "agreed" || p.status === "underway") && (
                 <button
-                  onClick={() => setEditing(true)}
-                  className="text-xs text-ink-secondary underline-offset-2 hover:text-ink hover:underline"
+                  onClick={() =>
+                    run(() => setPilotStatus(problemId, row.matchId, "cancelled"))
+                  }
+                  className="text-xs text-ink-faint underline-offset-2 hover:text-err hover:underline"
                 >
-                  Edit terms
+                  Cancel pilot
                 </button>
-                {p.status === "drafted" && (
-                  <ActionButton
-                    label="Mark agreed"
-                    busy={busy}
-                    onClick={() =>
-                      run(() => setPilotStatus(problemId, row.matchId, "agreed"))
-                    }
-                  />
-                )}
-                {p.status === "agreed" && (
-                  <ActionButton
-                    label="Pilot is underway"
-                    busy={busy}
-                    onClick={() =>
-                      run(() => setPilotStatus(problemId, row.matchId, "underway"))
-                    }
-                  />
-                )}
-              </>
-            )}
-            {p.status === "underway" && (
-              <OutcomeRecorder
-                busy={busy}
-                onRecord={(outcome, notes) =>
-                  run(() => recordPilotOutcome(problemId, row.matchId, outcome, notes))
-                }
-              />
-            )}
-            {(p.status === "drafted" || p.status === "agreed" || p.status === "underway") && (
-              <button
-                onClick={() =>
-                  run(() => setPilotStatus(problemId, row.matchId, "cancelled"))
-                }
-                className="text-xs text-ink-faint underline-offset-2 hover:text-err hover:underline"
-              >
-                Cancel pilot
-              </button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
 
           {p.status === "completed" && (
             <CompletedBlock
