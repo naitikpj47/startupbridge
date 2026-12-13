@@ -131,7 +131,7 @@ export default async function QueuePage({
           const flags = (s.review_flags ?? []) as ReviewFlag[];
           const sim = simByStartup?.get(s.id);
           return (
-            <div key={s.id} className="animate-rise border border-line bg-surface p-5">
+            <div key={s.id} className="border border-line bg-surface p-5">
               <div className="flex items-start justify-between gap-6">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">

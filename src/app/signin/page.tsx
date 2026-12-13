@@ -46,7 +46,7 @@ function SignInForm() {
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6">
-        <div className="w-full max-w-sm animate-rise">
+        <div className="w-full max-w-sm">
           <h1 className="font-display text-3xl tracking-tight text-ink">
             Sign in
           </h1>

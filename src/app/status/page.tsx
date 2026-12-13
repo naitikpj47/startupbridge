@@ -206,7 +206,7 @@ export default async function Home() {
 
       <main className="flex-1">
         <div className="mx-auto w-full max-w-6xl px-6 py-16">
-          <div className="max-w-2xl animate-rise">
+          <div className="max-w-2xl">
             <h1 className="font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
               System status
             </h1>

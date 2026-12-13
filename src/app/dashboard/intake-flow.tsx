@@ -11,7 +11,7 @@ import {
   type DraftedProblem,
 } from "@/lib/intake-shared";
 import { draftFromIntake, type DraftResult } from "./ask-actions";
-import { DimensionIcon, Tick, Gap } from "./dimension-icons";
+import { DimensionIcon, Tick, Gap, Cross } from "./dimension-icons";
 
 /**
  * The conversation between "what do you need?" and a saved problem
@@ -155,7 +155,7 @@ export function IntakeFlow({
         )}
       </div>
 
-      <div className="mt-4 border-l-2 border-forest bg-forest-tint/50 py-3 pl-4 pr-4">
+      <div className="mt-4 border border-forest/15 bg-forest-tint/50 px-4 py-3">
         <p className="text-[11px] font-medium uppercase tracking-wider text-forest">
           Your request
         </p>
@@ -181,10 +181,7 @@ export function IntakeFlow({
                 <DimensionIcon name={dimension.icon} className="h-4.5 w-4.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wider text-ink-faint">
-                  {dimension.label} · {at + 1} of {DIMENSIONS.length}
-                </p>
-                <h2 className="mt-1 font-display text-2xl leading-snug tracking-tight text-ink">
+                <h2 className="font-display text-2xl leading-snug tracking-tight text-ink">
                   {question.question}
                 </h2>
                 {question.why && (
@@ -230,7 +227,7 @@ export function IntakeFlow({
                   className="shrink-0 text-white/70 hover:text-white"
                   aria-label="Remove"
                 >
-                  ×
+                  <Cross className="h-3 w-3" />
                 </button>
               </div>
             ))}
@@ -298,7 +295,7 @@ export function IntakeFlow({
           )}
 
           {error && (
-            <p className="mt-4 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+            <p className="mt-4 border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
               {error}
             </p>
           )}
@@ -435,10 +432,6 @@ function DraftReview({
         Back to questions
       </button>
 
-      <p className="mt-4 text-[11px] font-medium uppercase tracking-wider text-ink-faint">
-        Draft (not saved yet)
-      </p>
-
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
@@ -461,7 +454,7 @@ function DraftReview({
       </p>
 
       {gaps.length > 0 && (
-        <div className="mt-6 border-l-2 border-warn bg-warn-tint px-4 py-3">
+        <div className="mt-6 border border-warn/25 bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
             Open questions
           </p>
@@ -484,6 +477,7 @@ function DraftReview({
         >
           Save and find matches
         </button>
+        <span className="text-xs text-ink-faint">Not saved yet</span>
       </div>
     </div>
   );

@@ -110,3 +110,36 @@ export function Gap({ className = "h-3 w-3" }: { className?: string }) {
     </svg>
   );
 }
+
+/** Small-control glyphs, drawn at the same weight as Tick and Gap. */
+function Glyph({ d, className }: { d: string; className: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** Remove / dismiss. */
+export function Cross({ className = "h-3 w-3" }: { className?: string }) {
+  return <Glyph d="M6 6l12 12M18 6 6 18" className={className} />;
+}
+
+/** Opens in a new tab. */
+export function ExternalArrow({ className = "h-3 w-3" }: { className?: string }) {
+  return <Glyph d="M8 16 16 8M9 8h7v7" className={className} />;
+}
+
+/** Maps one thing onto another. */
+export function ArrowRight({ className = "h-3 w-3" }: { className?: string }) {
+  return <Glyph d="M5 12h14M13 6l6 6-6 6" className={className} />;
+}

@@ -10,7 +10,8 @@ import {
   type Finding,
 } from "./sourcing-actions";
 import { ConfidenceChip } from "./bits";
-import { Tick } from "./dimension-icons";
+import { Tick, ExternalArrow } from "./dimension-icons";
+import { countryName } from "@/lib/countries";
 
 /**
  * What the hunt found, on the problem it was run for.
@@ -131,7 +132,7 @@ export function HuntFindings({
   // below this early return can never be reached.
   if (error && findings === null) {
     return (
-      <div className="mt-5 border-l-2 border-err bg-err-tint px-4 py-3">
+      <div className="mt-5 border border-err/25 bg-err-tint px-4 py-3">
         <p className="text-sm text-err">Couldn&apos;t load what the hunt found.</p>
         <p className="mt-1 text-xs text-ink-secondary">{error}</p>
         <button
@@ -202,7 +203,7 @@ export function HuntFindings({
       </ul>
 
       {error && (
-        <p className="mt-3 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="mt-3 border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {error}
         </p>
       )}
@@ -247,7 +248,7 @@ function FindingRow({
 
   return (
     <li
-      className={`animate-rise border bg-surface p-4 transition-colors duration-150 ${
+      className={`border bg-surface p-4 transition-colors duration-150 ${
         picked ? "border-forest" : "border-line"
       }`}
     >
@@ -283,11 +284,12 @@ function FindingRow({
                 rel="noopener noreferrer nofollow"
                 className="text-xs text-ink-faint underline-offset-2 hover:text-forest hover:underline"
               >
-                {f.domain ?? "site"} ↗
+                {f.domain ?? "site"}
+                <ExternalArrow className="ml-0.5 inline h-3 w-3 align-[-1px]" />
               </a>
             )}
             {f.hqCountry && (
-              <span className="text-xs text-ink-faint">HQ {f.hqCountry}</span>
+              <span className="text-xs text-ink-faint">{countryName(f.hqCountry)}</span>
             )}
             {f.status === "approved" && (
               <span className="text-xs font-medium text-forest">in the pool</span>
@@ -297,7 +299,7 @@ function FindingRow({
           {f.evidence && (
             <p
               title={f.evidence}
-              className="mt-1.5 line-clamp-3 border-l-2 border-line-strong pl-2.5 text-xs leading-relaxed text-ink-secondary"
+              className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-ink-secondary"
             >
               {f.evidence}
             </p>

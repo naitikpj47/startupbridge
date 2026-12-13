@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { importCsvRows, type CsvImportRow } from "../actions";
 import { PageTitle } from "../bits";
+import { ArrowRight } from "../dimension-icons";
 
 /**
  * CSV import: parse client-side, map columns to schema fields, dedupe on
@@ -144,7 +145,7 @@ export default function ImportPage() {
                 {headers.map((h, i) => (
                   <div key={i} className="flex items-center gap-2 text-sm">
                     <span className="w-36 truncate text-ink" title={h}>{h || `(column ${i + 1})`}</span>
-                    <span className="text-ink-faint">→</span>
+                    <ArrowRight className="h-3.5 w-3.5 shrink-0 text-ink-faint" />
                     <select
                       value={mapping[i] ?? ""}
                       onChange={(e) => setMapping({ ...mapping, [i]: e.target.value })}

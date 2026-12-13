@@ -16,7 +16,7 @@ export default function ErrorPage({
 
   return (
     <div className="flex min-h-screen items-center justify-center px-6">
-      <div className="max-w-md animate-rise text-center">
+      <div className="max-w-md text-center">
         <h1 className="font-display text-3xl tracking-tight text-ink">
           Something went wrong
         </h1>

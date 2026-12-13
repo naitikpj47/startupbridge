@@ -10,6 +10,8 @@ const inter = Inter({
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
+  // Optical sizing: large headings get the display cut, not the text cut.
+  axes: ["opsz"],
 });
 
 const geistMono = Geist_Mono({

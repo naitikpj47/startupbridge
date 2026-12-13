@@ -134,7 +134,7 @@ export function ConfigForm({ config }: { config: ConfigValues }) {
         )}
       </div>
       {state.error && (
-        <p className="border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {state.error}
         </p>
       )}

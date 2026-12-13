@@ -170,7 +170,7 @@ export default async function ProblemDetail({
       </div>
 
       {problem.description && (
-        <p className="mt-6 max-w-3xl text-sm leading-relaxed text-ink-secondary">
+        <p className="mt-6 max-w-[65ch] text-sm leading-relaxed text-ink-secondary">
           {plainText(problem.description)}
         </p>
       )}
@@ -179,7 +179,7 @@ export default async function ProblemDetail({
           problem — a brief that quietly reads as complete is the failure
           mode this whole intake exists to prevent. */}
       {(problem.open_questions?.length ?? 0) > 0 && (
-        <div className="mt-5 max-w-3xl border-l-2 border-warn bg-warn-tint px-4 py-3">
+        <div className="mt-5 max-w-[65ch] border border-warn/25 bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
             Open questions
           </p>
@@ -285,7 +285,7 @@ function BriefEditor({
       <textarea
         name="brief"
         defaultValue={brief ?? ""}
-        className="min-h-56 w-full border border-line bg-paper px-3 py-2 font-mono text-xs leading-relaxed text-ink focus:border-forest focus:outline-none"
+        className="min-h-56 w-full border border-line bg-paper px-3 py-2 text-sm leading-relaxed text-ink focus:border-forest focus:outline-none"
       />
       <div className="mt-3 flex items-center gap-3">
         <button

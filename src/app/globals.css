@@ -61,11 +61,29 @@
   }
 }
 
+html {
+  /* Browser surfaces in the palette, not the platform default. */
+  accent-color: var(--color-forest);
+  caret-color: var(--color-forest);
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
 }
 
 ::selection {
@@ -83,9 +101,21 @@ body {
   background: linear-gradient(
     90deg,
     var(--color-well) 25%,
-    #edeae3 37%,
+    var(--color-line) 37%,
     var(--color-well) 63%
   );
   background-size: 400% 100%;
   animation: shimmer 1.6s linear infinite;
+}
+
+/* Reduced motion keeps every state change, minus the movement: elements
+   still appear and skeletons still read as loading, just without travel. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
+  }
+  .shimmer {
+    animation: none;
+    background: var(--color-well);
+  }
 }

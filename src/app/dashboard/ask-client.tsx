@@ -77,7 +77,7 @@ function FactCards({ facts }: { facts: AskFact[] }) {
       {facts.slice(0, shown).map((fact, i) => (
         <div
           key={i}
-          className="animate-rise border-l-2 border-forest bg-surface py-2.5 pl-4 pr-3"
+          className="animate-rise border border-line bg-surface px-4 py-2.5"
         >
           <p className="text-[11px] font-medium uppercase tracking-wider text-forest">
             {fact.label}
@@ -193,7 +193,7 @@ export function AskBox() {
         <h1 className="font-display text-2xl leading-tight tracking-tight text-ink">
           Couldn&apos;t save
         </h1>
-        <p className="mt-2 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="mt-2 border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {message}
         </p>
         <div className="mt-5 border border-line bg-surface p-4">
@@ -297,7 +297,7 @@ export function AskBox() {
       )}
 
       {error && (
-        <p className="mt-4 max-w-xl border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="mt-4 max-w-xl border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {error}
         </p>
       )}
@@ -349,7 +349,7 @@ function AskResult({ outcome, onReset }: { outcome: AskOutcome; onReset: () => v
       </p>
 
       {outcome.openQuestions.length > 0 && (
-        <div className="mt-5 max-w-2xl border-l-2 border-warn bg-warn-tint px-4 py-3">
+        <div className="mt-5 max-w-2xl border border-warn/25 bg-warn-tint px-4 py-3">
           <p className="text-[11px] font-medium uppercase tracking-wider text-warn">
             Open questions
           </p>
@@ -423,20 +423,15 @@ function ResultRow({ match }: { match: AskOutcome["matches"][number] }) {
 function NoMatches({ outcome }: { outcome: AskOutcome }) {
   return (
     <div>
-      <div className="border border-line bg-surface px-8 py-10 text-center">
-        <p className="font-display text-2xl text-ink">
-          No strong matches yet
-        </p>
-        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-ink-secondary">
-          Nothing clears the {outcome.threshold.toFixed(2)} similarity bar, so
-          we&apos;re searching the web for more.
-        </p>
-
-        <SourcingPanel
-          problemId={outcome.problemId}
-          autoStarted={outcome.sourcing === "started"}
-        />
-      </div>
+      <h2 className="font-display text-2xl text-ink">No strong matches yet</h2>
+      <p className="mt-2 max-w-[65ch] text-sm leading-relaxed text-ink-secondary">
+        Nothing in the pool reaches {Math.round(outcome.threshold * 100)}% similarity,
+        so we&apos;re searching the web for more.
+      </p>
+      <SourcingPanel
+        problemId={outcome.problemId}
+        autoStarted={outcome.sourcing === "started"}
+      />
 
       {outcome.adjacent.length > 0 && (
         <div className="mt-6">

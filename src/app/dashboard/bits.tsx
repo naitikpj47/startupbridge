@@ -215,7 +215,7 @@ export function Prose({ text }: { text: string }) {
 
 export function PageTitle({ title, sub }: { title: string; sub?: string }) {
   return (
-    <div className="animate-rise">
+    <div>
       <h1 className="font-display text-3xl tracking-tight text-ink">{title}</h1>
       {sub && <p className="mt-1.5 text-sm text-ink-secondary">{sub}</p>}
     </div>

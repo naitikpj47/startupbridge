@@ -8,12 +8,12 @@ import Link from "next/link";
 export default function Landing() {
   return (
     <div className="flex min-h-screen flex-col">
+      <header className="px-6 py-5">
+        <span className="text-sm font-semibold tracking-tight text-ink">StartupBridge</span>
+      </header>
       <main className="flex flex-1 items-center justify-center px-6">
         <div className="w-full max-w-3xl animate-rise">
-          <p className="text-center text-xs uppercase tracking-[0.2em] text-ink-faint">
-            StartupBridge
-          </p>
-          <h1 className="mt-6 text-center font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
+          <h1 className="text-center font-display text-4xl leading-tight tracking-tight text-ink sm:text-5xl">
             Who are you?
           </h1>
 

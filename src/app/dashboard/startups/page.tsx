@@ -433,18 +433,13 @@ function Overview({
   const pct = (n: number) => Math.round((100 * n) / coverage.total);
 
   return (
-    <section className="animate-rise border border-line bg-surface p-5">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono text-2xl tabular-nums tracking-tight text-ink">
-          {coverage.total}
-        </span>
-        <span className="text-sm text-ink">
-          solution{coverage.total === 1 ? "" : "s"} in view
-        </span>
+    <section className="border border-line bg-surface p-5">
+      <h2 className="text-sm font-semibold text-ink">
+        {coverage.total} solution{coverage.total === 1 ? "" : "s"}
         {coverage.vetted < coverage.total && (
-          <span className="text-xs text-ink-secondary">· {coverage.vetted} approved</span>
+          <span className="font-normal text-ink-secondary"> · {coverage.vetted} approved</span>
         )}
-      </div>
+      </h2>
 
       {/* What we actually know. A distribution without this reads as more
           certain than it is. */}
@@ -623,7 +618,7 @@ function SolutionCard({ row: r }: { row: SolutionRow }) {
     r.pocStatus ? POC_LABEL[r.pocStatus] ?? null : null,
   ].filter(Boolean);
   return (
-    <div className="animate-rise border border-line bg-surface p-4 transition-colors duration-150 hover:border-line-strong">
+    <div className="border border-line bg-surface p-4 transition-colors duration-150 hover:border-line-strong">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
@@ -694,7 +689,7 @@ function FacetGroup({
               name={name}
               value={value}
               defaultChecked={on.has(value.toLowerCase())}
-              className="h-3.5 w-3.5 accent-[#175a3c]"
+              className="h-3.5 w-3.5"
             />
             <span className="truncate">{text}</span>
           </label>

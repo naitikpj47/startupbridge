@@ -21,6 +21,7 @@ import {
   savePathwayStage,
 } from "../../pilot-actions";
 import { StatusChip } from "../../bits";
+import { Cross, Tick } from "../../dimension-icons";
 
 /**
  * From a chosen startup to funded terms to — when it works — a pathway
@@ -114,7 +115,7 @@ function PilotCard({
   }
 
   return (
-    <div className="animate-rise border border-line bg-surface p-4">
+    <div className="border border-line bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -243,7 +244,7 @@ function PilotCard({
       )}
 
       {error && (
-        <p className="mt-3 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="mt-3 border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {error}
         </p>
       )}
@@ -400,9 +401,9 @@ function PilotDesigner({
             <button
               onClick={() => setObjectives((prev) => prev.filter((_, j) => j !== i))}
               aria-label="Remove objective"
-              className="mt-1 shrink-0 text-ink-faint hover:text-err"
+              className="mt-2 shrink-0 text-ink-faint hover:text-err"
             >
-              ×
+              <Cross className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
@@ -450,9 +451,9 @@ function PilotDesigner({
             <button
               onClick={() => setMilestones((prev) => prev.filter((_, j) => j !== i))}
               aria-label="Remove milestone"
-              className="mt-1 shrink-0 text-ink-faint hover:text-err"
+              className="mt-2 shrink-0 text-ink-faint hover:text-err"
             >
-              ×
+              <Cross className="h-3.5 w-3.5" />
             </button>
           </div>
         ))}
@@ -467,7 +468,7 @@ function PilotDesigner({
       </button>
 
       {error && (
-        <p className="mt-3 border-l-2 border-err bg-err-tint px-3 py-2 text-sm text-err">
+        <p className="mt-3 border border-err/25 bg-err-tint px-3 py-2 text-sm text-err">
           {error}
         </p>
       )}
@@ -569,7 +570,7 @@ function CompletedBlock({
         <span className="font-medium">Outcome:</span> {outcomeLabel}
       </p>
       {p.outcomeNotes && (
-        <p className="mt-1 border-l-2 border-line-strong pl-3 text-sm leading-relaxed text-ink-secondary">
+        <p className="mt-1 text-sm leading-relaxed text-ink-secondary">
           {p.outcomeNotes}
         </p>
       )}
@@ -625,7 +626,7 @@ function PathwayTracker({
           {doneCount} of {PPP_STAGES.length}
         </span>
       </div>
-      <ol className="mt-2 space-y-2">
+      <ol className="mt-2 divide-y divide-line border-y border-line">
         {PPP_STAGES.map((def, i) => (
           <StageRow
             key={def.key}
@@ -659,11 +660,7 @@ function StageRow({
   const dirty = note !== stage.note;
 
   return (
-    <li
-      className={`border p-3 ${
-        stage.done ? "border-forest/40 bg-forest-tint/40" : "border-line bg-surface"
-      }`}
-    >
+    <li className="py-3">
       <div className="flex items-start gap-2.5">
         <button
           onClick={() => onSave(def.key, !stage.done, note)}
@@ -677,7 +674,7 @@ function StageRow({
               : "border-line-strong bg-surface hover:border-forest"
           }`}
         >
-          {stage.done && "✓"}
+          {stage.done && <Tick className="h-2.5 w-2.5" />}
         </button>
         <div className="min-w-0 flex-1">
           <button
