@@ -102,7 +102,7 @@ const FIELD_NAMES: Record<string, string> = {
 };
 const RANK_NAMES: Record<string, string> = {
   ai_inferred: "AI-inferred",
-  scraped: "scraped",
+  scraped: "from the web",
   founder_provided: "founder-provided",
   premium_db: "database",
   reviewer_confirmed: "reviewer-confirmed",

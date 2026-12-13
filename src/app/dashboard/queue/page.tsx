@@ -10,6 +10,12 @@ import {
 import { ConfidenceChip, StatusChip, FlagList, PageTitle, EmptyState } from "../bits";
 import type { ReviewFlag } from "@/lib/provenance";
 
+const SOURCE_LABEL: Record<string, string> = {
+  self_serve: "self-submitted",
+  referred: "referred",
+  scraped: "found by web search",
+};
+
 export const dynamic = "force-dynamic";
 
 /**
@@ -142,11 +148,11 @@ export default async function QueuePage({
                       {s.name}
                     </Link>
                     <StatusChip status={s.status} />
-                    <span className="text-xs text-ink-faint">{s.source.replace("_", " ")}</span>
+                    <span className="text-xs text-ink-faint">{SOURCE_LABEL[s.source] ?? s.source.replace("_", " ")}</span>
                     {s.claimed && <span className="text-xs text-forest-deep">claimed</span>}
                     {sim !== undefined && (
                       <span className="font-mono text-xs tabular-nums text-ink-secondary">
-                        sim {sim.toFixed(3)}
+                        {Math.round(sim * 100)}% similar
                       </span>
                     )}
                   </div>
